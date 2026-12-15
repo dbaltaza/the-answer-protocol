@@ -30,3 +30,15 @@ pub struct NpcDef {
     pub hp: i32,
     pub dialogue: String,
 }
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct QuestDef {
+    pub id: String,
+    pub title: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub giver_npc: String,
+    pub required_item: Option<String>,
+    pub target_npc: Option<String>,
+    pub reward_item: Option<String>,
+}
