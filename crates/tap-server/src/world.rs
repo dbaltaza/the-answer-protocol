@@ -20,3 +20,13 @@ pub struct ItemDef {
     pub description: String,
     pub initial_room: Option<String>,
 }
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct NpcDef {
+    pub id: String,
+    pub name: String,
+    pub role: String,
+    pub room: String,
+    pub hp: i32,
+    pub dialogue: String,
+}
