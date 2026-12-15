@@ -1,0 +1,11 @@
+.DS_Store
+*.o
+*.log
+build/
+bin/
+target/
+zig-out/
+.zig-cache/
+.vscode/
+.idea/
+.env
