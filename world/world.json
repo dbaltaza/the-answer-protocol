@@ -1,0 +1,159 @@
+{
+  "spawn_room": "loc.square",
+  "safe_respawn_room": "loc.sanctuary",
+  "rooms": [
+    {
+      "id": "loc.square",
+      "name": "Town Square",
+      "description": "Cobblestone square with a mossy fountain at the center.",
+      "exits": {
+        "north": "loc.gate",
+        "east": "loc.bakery",
+        "south": "loc.sanctuary",
+        "west": "loc.tavern"
+      }
+    },
+    {
+      "id": "loc.sanctuary",
+      "name": "Quiet Sanctuary",
+      "description": "Warm lanterns illuminate stone benches where weary travelers recover.",
+      "exits": {
+        "north": "loc.square"
+      }
+    },
+    {
+      "id": "loc.bakery",
+      "name": "Old Bakery",
+      "description": "The scent of fresh sourdough lingers in the air.",
+      "exits": {
+        "west": "loc.square",
+        "north": "loc.market"
+      }
+    },
+    {
+      "id": "loc.market",
+      "name": "East Market",
+      "description": "Wooden stalls line the alley toward the northern gate.",
+      "exits": {
+        "south": "loc.bakery",
+        "west": "loc.gate"
+      }
+    },
+    {
+      "id": "loc.tavern",
+      "name": "The Rusty Socket Tavern",
+      "description": "Low tables, creaking floorboards, and hushed rumors.",
+      "exits": {
+        "east": "loc.square",
+        "north": "loc.watchtower"
+      }
+    },
+    {
+      "id": "loc.watchtower",
+      "name": "West Watchtower",
+      "description": "A narrow spiral tower overlooking the outer woods.",
+      "exits": {
+        "south": "loc.tavern",
+        "east": "loc.gate"
+      }
+    },
+    {
+      "id": "loc.gate",
+      "name": "Northern Gate",
+      "description": "Iron-bound doors opening onto the forest trail.",
+      "exits": {
+        "south": "loc.square",
+        "east": "loc.market",
+        "west": "loc.watchtower",
+        "north": "loc.woods"
+      }
+    },
+    {
+      "id": "loc.woods",
+      "name": "Whispering Woods",
+      "description": "Tall pines cast deep shadows across a winding path.",
+      "exits": {
+        "south": "loc.gate",
+        "east": "loc.ruins"
+      }
+    },
+    {
+      "id": "loc.ruins",
+      "name": "Forgotten Ruins",
+      "description": "Crumbled pillars hide relics and lurking dangers.",
+      "exits": {
+        "west": "loc.woods"
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "item.herbs",
+      "name": "Healing Herbs",
+      "description": "Fragrant wild leaves sought by healers.",
+      "initial_room": "loc.woods"
+    },
+    {
+      "id": "item.bread",
+      "name": "Warm Bread",
+      "description": "Crusty loaf baked this morning.",
+      "initial_room": "loc.bakery"
+    },
+    {
+      "id": "item.key",
+      "name": "Rusty Key",
+      "description": "An ancient iron key etched with the number 42.",
+      "initial_room": "loc.ruins"
+    },
+    {
+      "id": "item.badge",
+      "name": "Guard Badge",
+      "description": "Awarded to defenders of the town.",
+      "initial_room": null
+    }
+  ],
+  "npcs": [
+    {
+      "id": "guard",
+      "name": "Town Guard",
+      "role": "dialogue",
+      "room": "loc.gate",
+      "hp": 120,
+      "dialogue": "Stay safe, traveler. Bandits roam near the ruins."
+    },
+    {
+      "id": "apothecary",
+      "name": "Master Elara",
+      "role": "quest_giver",
+      "room": "loc.market",
+      "hp": 100,
+      "dialogue": "Bring me Healing Herbs from the Whispering Woods!"
+    },
+    {
+      "id": "bandit",
+      "name": "Ruins Bandit",
+      "role": "enemy",
+      "room": "loc.ruins",
+      "hp": 60,
+      "dialogue": "Hand over your coin or draw your blade!"
+    }
+  ],
+  "quests": [
+    {
+      "id": "quest.herbs",
+      "title": "Herbs for the Market",
+      "type": "fetch",
+      "giver_npc": "apothecary",
+      "required_item": "item.herbs",
+      "reward_item": "item.bread"
+    },
+    {
+      "id": "quest.bandit",
+      "title": "Clear the Forgotten Ruins",
+      "type": "defeat",
+      "giver_npc": "guard",
+      "target_npc": "bandit",
+      "reward_item": "item.badge"
+    }
+  ]
+}
