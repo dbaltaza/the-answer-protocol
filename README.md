@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by dbaltaza, <login2>.*
+*This project has been created as part of the 42 curriculum by [dbaltaza](https://github.com/dbaltaza) and [dbotelho](https://github.com/sylvzzz).*
 
 # TAP — The Answer Protocol
 
