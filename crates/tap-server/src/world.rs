@@ -12,3 +12,11 @@ pub struct RoomDef {
     pub description: String,
     pub exits: HashMap<String, String>,
 }
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ItemDef {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub initial_room: Option<String>,
+}
