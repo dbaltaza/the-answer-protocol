@@ -52,3 +52,18 @@ pub struct QuestDef {
     pub target_npc: Option<String>,
     pub reward_item: Option<String>,
 }
+
+fn unique<'a, T>(
+    values: &'a [T],
+    id: impl Fn(&'a T) -> &'a String,
+    kind: &str,
+) -> Result<HashMap<String, &'a T>, String> {
+    let mut result = HashMap::new();
+    for value in values {
+        let key = id(value);
+        if key.trim().is_empty() || result.insert(key.clone(), value).is_some() {
+            return Err(format!("duplicate or empty {kind} id: {key}"));
+        }
+    }
+    Ok(result)
+}
