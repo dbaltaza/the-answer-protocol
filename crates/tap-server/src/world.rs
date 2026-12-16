@@ -53,6 +53,25 @@ pub struct QuestDef {
     pub reward_item: Option<String>,
 }
 
+impl WorldData {
+    pub fn validate(&self) -> Result<(), String> {
+        let rooms: HashMap<_, _> = unique(&self.rooms, |v| &v.id, "room")?;
+        let items: HashMap<_, _> = unique(&self.items, |v| &v.id, "item")?;
+        let npcs: HashMap<_, _> = unique(&self.npcs, |v| &v.id, "NPC")?;
+        let _quests = unique(&self.quests, |v| &v.id, "quest")?;
+        if rooms.len() < 8 {
+            return Err("world requires at least 8 rooms".into());
+        }
+        if !rooms.contains_key(&self.spawn_room) {
+            return Err("spawn_room does not exist".into());
+        }
+        if !rooms.contains_key(&self.safe_respawn_room) {
+            return Err("safe_respawn_room does not exist".into());
+        }
+        Ok(())
+    }
+}
+
 fn unique<'a, T>(
     values: &'a [T],
     id: impl Fn(&'a T) -> &'a String,
