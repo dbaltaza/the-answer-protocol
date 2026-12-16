@@ -68,6 +68,25 @@ impl WorldData {
         if !rooms.contains_key(&self.safe_respawn_room) {
             return Err("safe_respawn_room does not exist".into());
         }
+        for room in &self.rooms {
+            if room.id.trim().is_empty()
+                || room.name.trim().is_empty()
+                || room.description.trim().is_empty()
+            {
+                return Err(format!(
+                    "room {} has an empty id, name, or description",
+                    room.id
+                ));
+            }
+            for (direction, dest) in &room.exits {
+                if direction.trim().is_empty() || direction.chars().any(char::is_whitespace) {
+                    return Err(format!("room {} has an invalid exit direction", room.id));
+                }
+                if !rooms.contains_key(dest) {
+                    return Err(format!("room {} exits to missing room {dest}", room.id));
+                }
+            }
+        }
         Ok(())
     }
 }
