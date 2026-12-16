@@ -6,6 +6,16 @@ use std::{
 };
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct WorldData {
+    pub spawn_room: String,
+    pub safe_respawn_room: String,
+    pub rooms: Vec<RoomDef>,
+    pub items: Vec<ItemDef>,
+    pub npcs: Vec<NpcDef>,
+    pub quests: Vec<QuestDef>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct RoomDef {
     pub id: String,
     pub name: String,
