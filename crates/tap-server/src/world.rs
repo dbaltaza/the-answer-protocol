@@ -168,6 +168,31 @@ impl WorldData {
                 return Err(format!("defeat quest {} has no target NPC", quest.id));
             }
         }
+        if self
+            .items
+            .iter()
+            .filter(|v| v.initial_room.is_some())
+            .count()
+            < 2
+            || self.items.len() < 4
+        {
+            return Err(
+                "world requires at least 4 distinct items, including 2 obtainable items".into(),
+            );
+        }
+        if self
+            .npcs
+            .iter()
+            .map(|v| v.role.as_str())
+            .collect::<HashSet<_>>()
+            .len()
+            < 3
+        {
+            return Err("world requires at least 3 distinct NPC roles".into());
+        }
+        if self.quests.len() < 2 {
+            return Err("world requires at least 2 quests".into());
+        }
         Ok(())
     }
 }
