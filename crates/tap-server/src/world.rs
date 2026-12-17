@@ -109,6 +109,30 @@ impl WorldData {
                 return Err(format!("duplicate item display name: {}", item.name));
             }
         }
+        let mut npc_names = HashSet::new();
+        for npc in &self.npcs {
+            if npc.name.trim().is_empty()
+                || npc.role.trim().is_empty()
+                || npc.dialogue.trim().is_empty()
+            {
+                return Err(format!(
+                    "NPC {} has an empty name, role, or dialogue",
+                    npc.id
+                ));
+            }
+            if !npc_names.insert(npc.name.to_lowercase()) {
+                return Err(format!("duplicate NPC display name: {}", npc.name));
+            }
+            if !rooms.contains_key(&npc.room) {
+                return Err(format!(
+                    "NPC {} references missing room {}",
+                    npc.id, npc.room
+                ));
+            }
+            if npc.hp <= 0 {
+                return Err(format!("NPC {} must have positive HP", npc.id));
+            }
+        }
         Ok(())
     }
 }
