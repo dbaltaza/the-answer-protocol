@@ -133,6 +133,41 @@ impl WorldData {
                 return Err(format!("NPC {} must have positive HP", npc.id));
             }
         }
+        for quest in &self.quests {
+            if quest.title.trim().is_empty() {
+                return Err(format!("quest {} has an empty title", quest.id));
+            }
+            if !matches!(quest.kind.as_str(), "fetch" | "defeat") {
+                return Err(format!(
+                    "quest {} has unsupported type {}",
+                    quest.id, quest.kind
+                ));
+            }
+            if !npcs.contains_key(&quest.giver_npc) {
+                return Err(format!("quest {} references missing giver", quest.id));
+            }
+            if let Some(id) = &quest.required_item {
+                if !items.contains_key(id) {
+                    return Err(format!("quest {} references missing item {id}", quest.id));
+                }
+            }
+            if let Some(id) = &quest.reward_item {
+                if !items.contains_key(id) {
+                    return Err(format!("quest {} references missing reward {id}", quest.id));
+                }
+            }
+            if let Some(id) = &quest.target_npc {
+                if !npcs.contains_key(id) {
+                    return Err(format!("quest {} references missing NPC {id}", quest.id));
+                }
+            }
+            if quest.kind == "fetch" && quest.required_item.is_none() {
+                return Err(format!("fetch quest {} has no required item", quest.id));
+            }
+            if quest.kind == "defeat" && quest.target_npc.is_none() {
+                return Err(format!("defeat quest {} has no target NPC", quest.id));
+            }
+        }
         Ok(())
     }
 }
