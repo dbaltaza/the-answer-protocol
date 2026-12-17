@@ -87,6 +87,28 @@ impl WorldData {
                 }
             }
         }
+        for item in &self.items {
+            if item.id.trim().is_empty()
+                || item.name.trim().is_empty()
+                || item.description.trim().is_empty()
+            {
+                return Err(format!(
+                    "item {} has an empty id, name, or description",
+                    item.id
+                ));
+            }
+            if let Some(room) = &item.initial_room {
+                if !rooms.contains_key(room) {
+                    return Err(format!("item {} starts in missing room {room}", item.id));
+                }
+            }
+        }
+        let mut item_names = HashSet::new();
+        for item in &self.items {
+            if !item_names.insert(item.name.to_lowercase()) {
+                return Err(format!("duplicate item display name: {}", item.name));
+            }
+        }
         Ok(())
     }
 }
