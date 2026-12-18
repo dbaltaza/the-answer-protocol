@@ -193,6 +193,19 @@ impl WorldData {
         if self.quests.len() < 2 {
             return Err("world requires at least 2 quests".into());
         }
+        let mut reached = HashSet::new();
+        let mut todo = vec![self.spawn_room.as_str()];
+        while let Some(room) = todo.pop() {
+            if reached.insert(room) {
+                todo.extend(rooms[room].exits.values().map(String::as_str));
+            }
+        }
+        if reached.len() != rooms.len() {
+            return Err("all rooms must be reachable from spawn_room".into());
+        }
+        if !self.rooms.iter().any(|r| r.exits.len() >= 3) {
+            return Err("world requires an optional branch (a room with at least 3 exits)".into());
+        }
         Ok(())
     }
 }
