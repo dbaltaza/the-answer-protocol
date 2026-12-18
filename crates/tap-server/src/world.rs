@@ -206,6 +206,35 @@ impl WorldData {
         if !self.rooms.iter().any(|r| r.exits.len() >= 3) {
             return Err("world requires an optional branch (a room with at least 3 exits)".into());
         }
+        let mut indegree: HashMap<&str, usize> = rooms.keys().map(|id| (id.as_str(), 0)).collect();
+        for room in &self.rooms {
+            for dest in room.exits.values() {
+                *indegree
+                    .get_mut(dest.as_str())
+                    .expect("validated destination") += 1;
+            }
+        }
+        let mut acyclic = indegree
+            .iter()
+            .filter(|(_, degree)| **degree == 0)
+            .map(|(id, _)| *id)
+            .collect::<Vec<_>>();
+        let mut removed = 0;
+        while let Some(room_id) = acyclic.pop() {
+            removed += 1;
+            for dest in rooms[room_id].exits.values() {
+                let degree = indegree
+                    .get_mut(dest.as_str())
+                    .expect("validated destination");
+                *degree -= 1;
+                if *degree == 0 {
+                    acyclic.push(dest);
+                }
+            }
+        }
+        if removed == rooms.len() {
+            return Err("room graph requires at least one loop".into());
+        }
         Ok(())
     }
 }
