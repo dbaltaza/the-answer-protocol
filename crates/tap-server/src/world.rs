@@ -54,6 +54,16 @@ pub struct QuestDef {
 }
 
 impl WorldData {
+    pub fn load(path: impl AsRef<Path>) -> Result<Self, String> {
+        let path = path.as_ref();
+        let raw = fs::read_to_string(path)
+            .map_err(|err| format!("cannot read world {}: {err}", path.display()))?;
+        let data: Self = serde_json::from_str(&raw)
+            .map_err(|err| format!("invalid world JSON {}: {err}", path.display()))?;
+        data.validate()?;
+        Ok(data)
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         let rooms: HashMap<_, _> = unique(&self.rooms, |v| &v.id, "room")?;
         let items: HashMap<_, _> = unique(&self.items, |v| &v.id, "item")?;
