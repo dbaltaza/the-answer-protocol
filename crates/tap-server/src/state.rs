@@ -68,4 +68,12 @@ impl GameState {
         state
     }
 
+    pub fn player_count(&self) -> usize {
+        self.players.len()
+    }
+
+    pub fn room_items(&self, room: &str) -> Option<&[String]> {
+        self.room_items.get(room).map(Vec::as_slice)
+    }
+
 }
