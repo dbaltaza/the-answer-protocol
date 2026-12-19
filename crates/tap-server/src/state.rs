@@ -56,6 +56,15 @@ impl GameState {
             groups: HashMap::new(),
             next_group: 1,
         };
+        for item in &state.data.items {
+            if let Some(room) = &item.initial_room {
+                state
+                    .room_items
+                    .get_mut(room)
+                    .expect("validated room")
+                    .push(item.id.clone());
+            }
+        }
         state
     }
 
