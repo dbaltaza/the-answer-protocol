@@ -18,3 +18,20 @@ struct Player {
     invites: HashSet<String>,
     tx: mpsc::Sender<String>,
 }
+
+#[derive(Debug)]
+pub struct GameState {
+    pub data: WorldData,
+    players: HashMap<String, Player>,
+    room_items: HashMap<String, Vec<String>>,
+    npc_hp: HashMap<String, i32>,
+    npc_rooms: HashMap<String, String>,
+    groups: HashMap<String, HashSet<String>>,
+    next_group: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reply {
+    pub line: String,
+    pub close: bool,
+}
