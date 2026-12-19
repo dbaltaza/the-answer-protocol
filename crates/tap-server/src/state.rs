@@ -35,3 +35,28 @@ pub struct Reply {
     pub line: String,
     pub close: bool,
 }
+
+impl GameState {
+    pub fn new(data: WorldData) -> Self {
+        let room_items = data
+            .rooms
+            .iter()
+            .map(|r| (r.id.clone(), Vec::new()))
+            .collect::<HashMap<_, _>>();
+        let mut state = Self {
+            npc_hp: data.npcs.iter().map(|n| (n.id.clone(), n.hp)).collect(),
+            npc_rooms: data
+                .npcs
+                .iter()
+                .map(|n| (n.id.clone(), n.room.clone()))
+                .collect(),
+            data,
+            players: HashMap::new(),
+            room_items,
+            groups: HashMap::new(),
+            next_group: 1,
+        };
+        state
+    }
+
+}
