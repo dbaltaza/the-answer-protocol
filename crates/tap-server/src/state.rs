@@ -77,3 +77,10 @@ impl GameState {
     }
 
 }
+
+fn valid_username(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 32
+        && !name.chars().any(char::is_control)
+        && !name.chars().any(char::is_whitespace)
+}
