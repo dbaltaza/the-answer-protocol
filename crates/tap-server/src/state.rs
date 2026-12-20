@@ -76,6 +76,17 @@ impl GameState {
         self.room_items.get(room).map(Vec::as_slice)
     }
 
+    fn players_in_room(&self, room: &str) -> Vec<String> {
+        let mut names = self
+            .players
+            .iter()
+            .filter(|(_, p)| p.room == room)
+            .map(|(name, _)| name.clone())
+            .collect::<Vec<_>>();
+        names.sort();
+        names
+    }
+
 }
 
 fn valid_username(name: &str) -> bool {
