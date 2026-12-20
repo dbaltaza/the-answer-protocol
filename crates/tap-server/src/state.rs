@@ -84,3 +84,17 @@ fn valid_username(name: &str) -> bool {
         && !name.chars().any(char::is_control)
         && !name.chars().any(char::is_whitespace)
 }
+
+fn err(code: u16, message: &str) -> Reply {
+    Reply {
+        line: format!("ERR {code} {message}"),
+        close: false,
+    }
+}
+
+fn json_reply(value: Value) -> Reply {
+    Reply {
+        line: format!("OK {value}"),
+        close: false,
+    }
+}
