@@ -110,6 +110,24 @@ impl GameState {
         events
     }
 
+    pub fn send_events(&mut self, events: Vec<(String, String)>) {
+        let mut failed = HashSet::new();
+        for (recipient, event) in events {
+            if self
+                .players
+                .get(&recipient)
+                .is_some_and(|p| p.tx.try_send(format!("{event}\n")).is_err())
+            {
+                failed.insert(recipient);
+            }
+        }
+        for name in failed {
+            warn!(player = %name, "client event queue unavailable");
+            let leave_events = self.disconnect(&name);
+            self.send_events(leave_events);
+        }
+    }
+
     fn players_in_room(&self, room: &str) -> Vec<String> {
         let mut names = self
             .players
