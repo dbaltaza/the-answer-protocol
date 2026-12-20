@@ -76,6 +76,27 @@ impl GameState {
         self.room_items.get(room).map(Vec::as_slice)
     }
 
+    pub fn disconnect(&mut self, username: &str) -> Vec<(String, String)> {
+        let Some(player) = self.players.remove(username) else {
+            return Vec::new();
+        };
+        let mut group_events = Vec::new();
+        info!(player = %username, room = %player.room, "player disconnected and state removed");
+        let mut events = self
+            .players_in_room(&player.room)
+            .into_iter()
+            .map(|name| (name, format!("EVT ROOM PRESENCE LEAVE {username}")))
+            .collect::<Vec<_>>();
+        let count = self.players.len();
+        events.extend(
+            self.players
+                .keys()
+                .map(|name| (name.clone(), format!("EVT STATS players={count}"))),
+        );
+        events.extend(group_events);
+        events
+    }
+
     fn players_in_room(&self, room: &str) -> Vec<String> {
         let mut names = self
             .players
