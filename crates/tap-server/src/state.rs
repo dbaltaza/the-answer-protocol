@@ -81,6 +81,19 @@ impl GameState {
             return Vec::new();
         };
         let mut group_events = Vec::new();
+        if let Some(group) = player.group {
+            if let Some(members) = self.groups.get_mut(&group) {
+                members.remove(username);
+                group_events.extend(
+                    members
+                        .iter()
+                        .map(|name| (name.clone(), format!("EVT GROUP LEAVE {username}"))),
+                );
+                if members.is_empty() {
+                    self.groups.remove(&group);
+                }
+            }
+        }
         info!(player = %username, room = %player.room, "player disconnected and state removed");
         let mut events = self
             .players_in_room(&player.room)
