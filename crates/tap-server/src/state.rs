@@ -149,6 +149,28 @@ impl GameState {
         self.send_events(events);
     }
 
+    fn send_group_event_except(&mut self, group: &str, except: &str, event: String) {
+        let events = self
+            .groups
+            .get(group)
+            .into_iter()
+            .flatten()
+            .filter(|name| name.as_str() != except)
+            .map(|name| (name.clone(), event.clone()))
+            .collect();
+        self.send_events(events);
+    }
+
+    fn send_to(&mut self, name: &str, event: String) {
+        let failed = self
+            .players
+            .get(name)
+            .is_some_and(|player| player.tx.try_send(format!("{event}\n")).is_err());
+        if failed {
+            let events = self.disconnect(name);
+            self.send_events(events);
+        }
+    }
 }
 
 fn valid_username(name: &str) -> bool {
