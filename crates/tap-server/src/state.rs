@@ -139,6 +139,16 @@ impl GameState {
         names
     }
 
+    fn send_room_event_except(&mut self, room: &str, except: &str, event: String) {
+        let events = self
+            .players_in_room(room)
+            .into_iter()
+            .filter(|name| name != except)
+            .map(|name| (name, event.clone()))
+            .collect();
+        self.send_events(events);
+    }
+
 }
 
 fn valid_username(name: &str) -> bool {
