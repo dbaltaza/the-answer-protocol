@@ -102,6 +102,14 @@ impl GameState {
             },
         );
         info!(player = %username, %room, "player authenticated");
+        let count = self.players.len();
+        let events = self
+            .players
+            .keys()
+            .filter(|name| *name != &username)
+            .map(|name| (name.clone(), format!("EVT STATS players={count}")))
+            .collect();
+        self.send_events(events);
         Ok(())
     }
 
