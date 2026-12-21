@@ -76,6 +76,35 @@ impl GameState {
         self.room_items.get(room).map(Vec::as_slice)
     }
 
+    pub fn authenticate(
+        &mut self,
+        username: String,
+        tx: mpsc::Sender<String>,
+    ) -> Result<(), Reply> {
+        if !valid_username(&username) {
+            return Err(err(400, "BAD_USERNAME"));
+        }
+        if self.players.contains_key(&username) {
+            return Err(err(201, "NAME_IN_USE"));
+        }
+        let room = self.data.spawn_room.clone();
+        self.players.insert(
+            username.clone(),
+            Player {
+                room: room.clone(),
+                hp: START_HP,
+                combat: None,
+                inventory: Vec::new(),
+                quests: HashMap::new(),
+                group: None,
+                invites: HashSet::new(),
+                tx,
+            },
+        );
+        info!(player = %username, %room, "player authenticated");
+        Ok(())
+    }
+
     pub fn disconnect(&mut self, username: &str) -> Vec<(String, String)> {
         let Some(player) = self.players.remove(username) else {
             return Vec::new();
