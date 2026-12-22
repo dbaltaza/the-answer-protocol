@@ -5,6 +5,8 @@ use tap_protocol::ClientCommand;
 use tokio::sync::mpsc;
 use tracing::{info, warn};
 
+mod commands;
+
 const START_HP: i32 = 100;
 
 #[derive(Debug, Clone)]
