@@ -27,4 +27,33 @@ impl GameState {
         )
     }
 
+    pub(in crate::state) fn move_player(
+        &mut self,
+        username: &str,
+        old_room: &str,
+        direction: &str,
+    ) -> Reply {
+        let dest = self
+            .data
+            .rooms
+            .iter()
+            .find(|r| r.id == old_room)
+            .and_then(|r| {
+                r.exits
+                    .iter()
+                    .find(|(d, _)| d.eq_ignore_ascii_case(direction))
+                    .map(|(_, dest)| dest.clone())
+            });
+        let Some(dest) = dest else {
+            return err(301, "NO_EXIT");
+        };
+        let player = self.players.get_mut(username).expect("connected player");
+        player.room = dest.clone();
+        player.combat = None;
+        info!(player = %username, from = %old_room, to = %dest, "player moved");
+        Reply {
+            line: format!("OK room={dest}"),
+            close: false,
+        }
+    }
 }
