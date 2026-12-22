@@ -12,6 +12,34 @@ impl GameState {
         if message.chars().any(char::is_control) {
             return err(400, "BAD_MESSAGE");
         }
+        let recipients = match channel {
+            ChatChannel::Global => self.players.keys().cloned().collect(),
+            ChatChannel::Room => self.players_in_room(room),
+            ChatChannel::Group => {
+                let Some(group) = self.players[username].group.as_ref() else {
+                    return err(401, "NOT_IN_GROUP");
+                };
+                self.groups
+                    .get(group)
+                    .into_iter()
+                    .flatten()
+                    .cloned()
+                    .collect()
+            }
+        };
+        let (scope, kind) = match channel {
+            ChatChannel::Global => ("GLOBAL", "CHAT"),
+            ChatChannel::Room => ("ROOM", "CHAT"),
+            ChatChannel::Group => ("GROUP", "CHAT"),
+        };
+        let event = format!("EVT {scope} {kind} {username} {message}");
+        self.send_events(
+            recipients
+                .into_iter()
+                .filter(|name| name != username)
+                .map(|name| (name, event.clone()))
+                .collect(),
+        );
         Reply {
             line: "OK".into(),
             close: false,
