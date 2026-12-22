@@ -50,6 +50,18 @@ impl GameState {
         let player = self.players.get_mut(username).expect("connected player");
         player.room = dest.clone();
         player.combat = None;
+        let mut events = self
+            .players_in_room(old_room)
+            .into_iter()
+            .map(|n| (n, format!("EVT ROOM PRESENCE LEAVE {username}")))
+            .collect::<Vec<_>>();
+        events.extend(
+            self.players_in_room(&dest)
+                .into_iter()
+                .filter(|n| n != username)
+                .map(|n| (n, format!("EVT ROOM PRESENCE ENTER {username}"))),
+        );
+        self.send_events(events);
         info!(player = %username, from = %old_room, to = %dest, "player moved");
         Reply {
             line: format!("OK room={dest}"),
