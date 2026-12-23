@@ -31,4 +31,21 @@ impl GameState {
         )
     }
 
+    pub(in crate::state) fn complete_quest(
+        &mut self,
+        username: &str,
+        quest: &QuestDef,
+        consume_required: bool,
+    ) {
+        let reward = quest.reward_item.clone();
+        let required = quest.required_item.clone();
+        let player = self.players.get_mut(username).expect("connected player");
+        player.quests.insert(quest.id.clone(), "completed".into());
+        if consume_required {
+            if let Some(required) = &required {
+                player.inventory.retain(|id| id != required);
+            }
+        }
+        info!(player = %username, quest = %quest.id, "quest completed");
+    }
 }
