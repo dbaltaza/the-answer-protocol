@@ -46,6 +46,22 @@ impl GameState {
                 player.inventory.retain(|id| id != required);
             }
         }
+        if let Some(reward) = reward {
+            if !self
+                .players
+                .values()
+                .any(|player| player.inventory.contains(&reward))
+            {
+                for items in self.room_items.values_mut() {
+                    items.retain(|id| id != &reward);
+                }
+                self.players
+                    .get_mut(username)
+                    .unwrap()
+                    .inventory
+                    .push(reward);
+            }
+        }
         info!(player = %username, quest = %quest.id, "quest completed");
     }
 }
