@@ -1,0 +1,34 @@
+use super::super::{err, json_reply, GameState, Reply};
+use crate::world::QuestDef;
+use serde_json::json;
+use tracing::info;
+
+impl GameState {
+    pub(in crate::state) fn quest(&mut self, username: &str, room: &str, target: &str) -> Reply {
+        let Some(npc) = self.data.npcs.iter().find(|n| {
+            self.npc_rooms.get(&n.id).is_some_and(|r| r == room)
+                && (n.id.eq_ignore_ascii_case(target) || n.name.eq_ignore_ascii_case(target))
+        }) else {
+            return err(404, "NPC_NOT_FOUND");
+        };
+        let Some(quest) = self.data.quests.iter().find(|q| {
+            q.giver_npc == npc.id
+                && self.players[username]
+                    .quests
+                    .get(&q.id)
+                    .map_or(true, |s| s != "completed")
+        }) else {
+            return err(406, "NO_QUEST_AVAILABLE");
+        };
+        self.players
+            .get_mut(username)
+            .expect("connected player")
+            .quests
+            .insert(quest.id.clone(), "active".into());
+        info!(player = %username, quest = %quest.id, "quest activated");
+        json_reply(
+            json!({"quest_id":quest.id,"description":quest.title,"reward":quest.reward_item,"status":"active"}),
+        )
+    }
+
+}
