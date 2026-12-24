@@ -58,6 +58,31 @@ impl GameState {
         }
     }
 
+    pub(in crate::state) fn drop_item(
+        &mut self,
+        username: &str,
+        room: &str,
+        target: &str,
+    ) -> Reply {
+        let Some(id) = resolve_item(&self.data.items, target, &self.players[username].inventory)
+        else {
+            return err(404, "ITEM_NOT_IN_INVENTORY");
+        };
+        self.players
+            .get_mut(username)
+            .expect("connected player")
+            .inventory
+            .retain(|v| v != &id);
+        self.room_items
+            .get_mut(room)
+            .expect("validated room")
+            .push(id.clone());
+        info!(player = %username, item = %id, room = %room, "item dropped");
+        Reply {
+            line: format!("OK dropped={id}"),
+            close: false,
+        }
+    }
 }
 
 fn resolve_item(items: &[ItemDef], target: &str, available: &[String]) -> Option<String> {
