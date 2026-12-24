@@ -24,16 +24,40 @@ impl GameState {
             .inventory
             .push(id.clone());
         info!(player = %username, item = %id, room = %room, "item taken");
+        let mut out = vec![];
+        let active = self.players[username]
+            .quests
+            .iter()
+            .filter(|(_, status)| *status == "active")
+            .map(|(id, _)| id.clone())
+            .collect::<Vec<_>>();
+        for quest_id in active {
+            let quest = self
+                .data
+                .quests
+                .iter()
+                .find(|q| q.id == quest_id)
+                .expect("known quest")
+                .clone();
+            if quest.kind == "fetch" && quest.required_item.as_deref() == Some(id.as_str()) {
+                self.complete_quest(username, &quest, true);
+                out.push(format!("EVT ROOM QUEST {username} completed={}", quest.id));
+            }
+        }
         self.send_room_event_except(
             room,
             username,
             format!("EVT ROOM ITEM TAKE {username} {id}"),
         );
+        for event in out {
+            self.send_room_event_except(room, username, event);
+        }
         Reply {
             line: format!("OK taken={id}"),
             close: false,
         }
     }
+
 }
 
 fn resolve_item(items: &[ItemDef], target: &str, available: &[String]) -> Option<String> {
