@@ -24,6 +24,11 @@ impl GameState {
             .inventory
             .push(id.clone());
         info!(player = %username, item = %id, room = %room, "item taken");
+        self.send_room_event_except(
+            room,
+            username,
+            format!("EVT ROOM ITEM TAKE {username} {id}"),
+        );
         Reply {
             line: format!("OK taken={id}"),
             close: false,
