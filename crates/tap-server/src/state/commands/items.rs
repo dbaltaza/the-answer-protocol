@@ -78,6 +78,11 @@ impl GameState {
             .expect("validated room")
             .push(id.clone());
         info!(player = %username, item = %id, room = %room, "item dropped");
+        self.send_room_event_except(
+            room,
+            username,
+            format!("EVT ROOM ITEM DROP {username} {id}"),
+        );
         Reply {
             line: format!("OK dropped={id}"),
             close: false,
