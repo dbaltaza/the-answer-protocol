@@ -15,4 +15,27 @@ impl GameState {
         json_reply(json!({"npc":npc.id,"dialogue":npc.dialogue}))
     }
 
+    pub(in crate::state) fn attack(&mut self, username: &str, room: &str, target: &str) -> Reply {
+        let Some(npc) = self.data.npcs.iter().find(|npc| {
+            self.npc_rooms.get(&npc.id).is_some_and(|r| r == room)
+                && (npc.id.eq_ignore_ascii_case(target) || npc.name.eq_ignore_ascii_case(target))
+        }) else {
+            return err(404, "NPC_NOT_FOUND");
+        };
+        if npc.role != "enemy" {
+            return err(405, "NPC_NOT_HOSTILE");
+        }
+        let id = npc.id.clone();
+        let hp = self.npc_hp.get_mut(&id).expect("known NPC");
+        if *hp <= 0 {
+            return err(404, "NPC_NOT_FOUND");
+        }
+        *hp = (*hp - PLAYER_DAMAGE).max(0);
+        let npc_hp = *hp;
+        let player_hp = self.players[username].hp;
+        self.send_room_event_except(room, username, format!("EVT ROOM COMBAT {username} attacked={id} damage={PLAYER_DAMAGE} npc_hp={npc_hp} player_hp={player_hp}"));
+        info!(player = %username, npc = %id, damage = PLAYER_DAMAGE, npc_hp, player_hp, "combat result");
+        let mut response = json!({"attacker_hp":player_hp,"target_hp":npc_hp,"damage":PLAYER_DAMAGE,"status":if npc_hp == 0 {"victory"} else {"combat"}});
+        json_reply(response)
+    }
 }
