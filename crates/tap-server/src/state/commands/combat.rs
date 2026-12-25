@@ -32,6 +32,7 @@ impl GameState {
         }
         *hp = (*hp - PLAYER_DAMAGE).max(0);
         let npc_hp = *hp;
+        let mut respawn_room = None;
         let quest_ids = self.players[username]
             .quests
             .iter()
@@ -61,11 +62,49 @@ impl GameState {
                 format!("EVT ROOM COMBAT {username} defeated={id}"),
             );
             info!(player = %username, npc = %id, "combat ended; NPC defeated");
+        } else {
+            let hit = 25;
+            let respawned = {
+                let player = self.players.get_mut(username).expect("connected player");
+                player.combat = Some(id.clone());
+                player.hp = (player.hp - hit).max(0);
+                if player.hp == 0 {
+                    player.hp = 50;
+                    player.room = self.data.safe_respawn_room.clone();
+                    player.combat = None;
+                    true
+                } else {
+                    false
+                }
+            };
+            if respawned {
+                self.send_room_event_except(
+                    room,
+                    username,
+                    format!("EVT ROOM PRESENCE LEAVE {username}"),
+                );
+                let safe_room = self.data.safe_respawn_room.clone();
+                respawn_room = Some(safe_room.clone());
+                self.send_room_event_except(
+                    &safe_room,
+                    username,
+                    format!("EVT ROOM PRESENCE ENTER {username}"),
+                );
+                self.send_room_event_except(
+                    room,
+                    username,
+                    format!("EVT ROOM COMBAT {username} respawned"),
+                );
+                warn!(player = %username, "player defeated and respawned with reduced health");
+            }
         }
         let player_hp = self.players[username].hp;
         self.send_room_event_except(room, username, format!("EVT ROOM COMBAT {username} attacked={id} damage={PLAYER_DAMAGE} npc_hp={npc_hp} player_hp={player_hp}"));
         info!(player = %username, npc = %id, damage = PLAYER_DAMAGE, npc_hp, player_hp, "combat result");
         let mut response = json!({"attacker_hp":player_hp,"target_hp":npc_hp,"damage":PLAYER_DAMAGE,"status":if npc_hp == 0 {"victory"} else {"combat"}});
+        if let Some(room) = respawn_room {
+            response["respawn_room"] = json!(room);
+        }
         json_reply(response)
     }
 }
