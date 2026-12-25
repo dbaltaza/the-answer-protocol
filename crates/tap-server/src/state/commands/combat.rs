@@ -32,6 +32,36 @@ impl GameState {
         }
         *hp = (*hp - PLAYER_DAMAGE).max(0);
         let npc_hp = *hp;
+        let quest_ids = self.players[username]
+            .quests
+            .iter()
+            .filter(|(_, s)| *s == "active")
+            .map(|(id, _)| id.clone())
+            .collect::<Vec<_>>();
+        if npc_hp == 0 {
+            self.players.get_mut(username).unwrap().combat = None;
+            for quest_id in quest_ids {
+                if let Some(quest) = self
+                    .data
+                    .quests
+                    .iter()
+                    .find(|q| {
+                        q.id == quest_id
+                            && q.kind == "defeat"
+                            && q.target_npc.as_deref() == Some(id.as_str())
+                    })
+                    .cloned()
+                {
+                    self.complete_quest(username, &quest, false);
+                }
+            }
+            self.send_room_event_except(
+                room,
+                username,
+                format!("EVT ROOM COMBAT {username} defeated={id}"),
+            );
+            info!(player = %username, npc = %id, "combat ended; NPC defeated");
+        }
         let player_hp = self.players[username].hp;
         self.send_room_event_except(room, username, format!("EVT ROOM COMBAT {username} attacked={id} damage={PLAYER_DAMAGE} npc_hp={npc_hp} player_hp={player_hp}"));
         info!(player = %username, npc = %id, damage = PLAYER_DAMAGE, npc_hp, player_hp, "combat result");
