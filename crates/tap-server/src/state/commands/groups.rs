@@ -23,6 +23,28 @@ impl GameState {
                     close: false,
                 }
             }
+            "INVITE" => {
+                let Some(group) = self.players[username].group.clone() else {
+                    return err(401, "NOT_IN_GROUP");
+                };
+                if value.is_empty() || !self.players.contains_key(value) {
+                    return err(404, "PLAYER_NOT_FOUND");
+                }
+                if self.players[value].group.as_deref() == Some(group.as_str()) {
+                    return err(402, "ALREADY_IN_GROUP");
+                }
+                self.players
+                    .get_mut(value)
+                    .unwrap()
+                    .invites
+                    .insert(group.clone());
+                self.send_to(value, format!("EVT GROUP INVITE {username} {group}"));
+                info!(player = %username, target = %value, group = %group, "group invitation sent");
+                Reply {
+                    line: "OK".into(),
+                    close: false,
+                }
+            }
             _ => err(400, "BAD_GROUP_COMMAND"),
         }
     }
