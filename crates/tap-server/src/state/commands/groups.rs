@@ -45,6 +45,39 @@ impl GameState {
                     close: false,
                 }
             }
+            "JOIN" => {
+                let Some((group, _)) = self
+                    .groups
+                    .iter()
+                    .find(|(id, _)| id.eq_ignore_ascii_case(value))
+                else {
+                    return err(404, "GROUP_NOT_FOUND");
+                };
+                if !self.players[username].invites.contains(group) {
+                    return err(403, "INVITE_REQUIRED");
+                }
+                if self.players[username].group.is_some() {
+                    return err(402, "ALREADY_IN_GROUP");
+                }
+                let group = group.clone();
+                self.players
+                    .get_mut(username)
+                    .unwrap()
+                    .invites
+                    .remove(&group);
+                self.groups.get_mut(&group).unwrap().insert(username.into());
+                self.players.get_mut(username).unwrap().group = Some(group.clone());
+                self.send_group_event_except(
+                    &group,
+                    username,
+                    format!("EVT GROUP JOIN {username}"),
+                );
+                info!(player = %username, group = %group, "player joined group");
+                Reply {
+                    line: format!("OK group={group}"),
+                    close: false,
+                }
+            }
             _ => err(400, "BAD_GROUP_COMMAND"),
         }
     }
