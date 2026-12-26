@@ -149,6 +149,48 @@ impl GameState {
         events
     }
 
+    pub fn dispatch(&mut self, username: &str, command: ClientCommand) -> Reply {
+        let Some(room) = self.players.get(username).map(|p| p.room.clone()) else {
+            return err(400, "NOT_CONNECTED");
+        };
+        match command {
+            ClientCommand::Connect { .. } => err(400, "ALREADY_CONNECTED"),
+            ClientCommand::Quit => Reply {
+                line: "OK bye".into(),
+                close: true,
+            },
+            ClientCommand::Look => self.look(&room),
+            ClientCommand::Move { direction } => self.move_player(username, &room, &direction),
+            ClientCommand::Chat { channel, message } => {
+                self.chat(username, &room, channel, &message)
+            }
+            ClientCommand::Take { target } => self.take(username, &room, &target),
+            ClientCommand::Drop { target } => self.drop_item(username, &room, &target),
+            ClientCommand::Inventory => json_reply(json!(self.players[username].inventory)),
+            ClientCommand::Talk { npc } => self.talk(&room, &npc),
+            ClientCommand::Attack { target } => self.attack(username, &room, &target),
+            ClientCommand::Status => {
+                let player = &self.players[username];
+                json_reply(
+                    json!({"hp": player.hp, "max_hp": START_HP, "status": if player.hp == START_HP {"healthy"} else {"wounded"}, "combat": if player.combat.is_some() {"in_combat"} else {"idle"}, "target": player.combat.clone()}),
+                )
+            }
+            ClientCommand::Quest { args } => self.quest(username, &room, &args),
+            ClientCommand::Quests => {
+                let mut quests = self.players[username].quests.iter().collect::<Vec<_>>();
+                quests.sort_by(|left, right| left.0.cmp(right.0));
+                json_reply(json!(quests
+                    .into_iter()
+                    .map(|(id, status)| json!({"quest_id":id,"status":status}))
+                    .collect::<Vec<_>>()))
+            }
+            ClientCommand::Who => json_reply(
+                json!({"room": self.players_in_room(&room), "server": self.players.len()}),
+            ),
+            ClientCommand::Group { args } => self.group(username, &args),
+        }
+    }
+
     pub fn send_events(&mut self, events: Vec<(String, String)>) {
         let mut failed = HashSet::new();
         for (recipient, event) in events {
