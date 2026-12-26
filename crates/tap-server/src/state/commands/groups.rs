@@ -78,6 +78,27 @@ impl GameState {
                     close: false,
                 }
             }
+            "LEAVE" => {
+                let Some(group) = self.players.get_mut(username).unwrap().group.take() else {
+                    return err(401, "NOT_IN_GROUP");
+                };
+                if let Some(members) = self.groups.get_mut(&group) {
+                    members.remove(username);
+                }
+                self.send_group_event_except(
+                    &group,
+                    username,
+                    format!("EVT GROUP LEAVE {username}"),
+                );
+                if self.groups.get(&group).is_some_and(HashSet::is_empty) {
+                    self.groups.remove(&group);
+                }
+                info!(player = %username, group = %group, "player left group");
+                Reply {
+                    line: "OK".into(),
+                    close: false,
+                }
+            }
             _ => err(400, "BAD_GROUP_COMMAND"),
         }
     }
