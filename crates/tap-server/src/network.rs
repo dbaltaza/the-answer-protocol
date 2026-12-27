@@ -108,6 +108,26 @@ async fn handle_client(
                 continue;
             }
         };
+        info!(%peer, raw, "command received");
+        let now = Instant::now();
+        while commands
+            .front()
+            .is_some_and(|at| now.duration_since(*at) > RATE_WINDOW)
+        {
+            commands.pop_front();
+        }
+        if commands.len() >= MAX_COMMANDS_PER_WINDOW {
+            warn!(%peer, player = ?username, "command flooding detected");
+            send_line(
+                &tx,
+                peer,
+                username.as_deref(),
+                "ERR 429 RATE_LIMITED".into(),
+            )
+            .await?;
+            continue;
+        }
+        commands.push_back(now);
     }
     drop(tx);
     let _ = writer_task.await;
