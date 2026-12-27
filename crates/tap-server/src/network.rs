@@ -51,6 +51,64 @@ async fn handle_client(
     });
     let mut reader = BufReader::new(reader);
     let mut line = Vec::with_capacity(256);
+    let mut username = None;
+    let mut commands = VecDeque::new();
+    loop {
+        line.clear();
+        let mut oversized = false;
+        let mut terminated = false;
+        loop {
+            let available = reader.fill_buf().await?;
+            if available.is_empty() {
+                break;
+            }
+            let newline = available.iter().position(|byte| *byte == b'\n');
+            let take = newline.map_or(available.len(), |index| index + 1);
+            if !oversized && line.len().saturating_add(take) <= MAX_LINE + 1 {
+                line.extend_from_slice(&available[..take]);
+            } else {
+                oversized = true;
+            }
+            reader.consume(take);
+            if newline.is_some() {
+                terminated = true;
+                break;
+            }
+        }
+        if !terminated {
+            break;
+        }
+        if oversized {
+            warn!(%peer, "oversized protocol line");
+            send_line(
+                &tx,
+                peer,
+                username.as_deref(),
+                "ERR 413 LINE_TOO_LONG".into(),
+            )
+            .await?;
+            continue;
+        }
+        if line.last() == Some(&b'\n') {
+            line.pop();
+        }
+        if line.last() == Some(&b'\r') {
+            line.pop();
+        }
+        let raw = match std::str::from_utf8(&line) {
+            Ok(value) => value,
+            Err(_) => {
+                send_line(
+                    &tx,
+                    peer,
+                    username.as_deref(),
+                    "ERR 400 INVALID_UTF8".into(),
+                )
+                .await?;
+                continue;
+            }
+        };
+    }
     drop(tx);
     let _ = writer_task.await;
     Ok(())
