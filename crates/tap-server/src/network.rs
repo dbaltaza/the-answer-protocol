@@ -136,6 +136,27 @@ async fn handle_client(
                 continue;
             }
         };
+            match command {
+                ClientCommand::Connect { username: name } => {
+                    let result = state.lock().await.authenticate(name.clone(), tx.clone());
+                    match result {
+                        Ok(()) => {
+                            username = Some(name.clone());
+                            send_line(&tx, peer, Some(&name), "OK connected".into()).await?;
+                            let count = state.lock().await.player_count();
+                            send_line(&tx, peer, Some(&name), format!("EVT STATS players={count}"))
+                                .await?;
+                        }
+                        Err(reply) => {
+                            warn!(%peer, response = %reply.line, "authentication rejected");
+                            send_line(&tx, peer, None, reply.line).await?;
+                        }
+                    }
+                }
+                _ => {
+                    send_line(&tx, peer, None, "ERR 400 NOT_CONNECTED".into()).await?;
+                }
+            }
     }
     drop(tx);
     let _ = writer_task.await;
