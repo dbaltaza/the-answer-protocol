@@ -136,6 +136,15 @@ async fn handle_client(
                 continue;
             }
         };
+        if let Some(name) = username.as_deref() {
+            let mut state_guard = state.lock().await;
+            let reply = state_guard.dispatch(name, command);
+            drop(state_guard);
+            send_line(&tx, peer, Some(name), reply.line).await?;
+            if reply.close {
+                break;
+            }
+        } else {
             match command {
                 ClientCommand::Connect { username: name } => {
                     let result = state.lock().await.authenticate(name.clone(), tx.clone());
@@ -157,6 +166,11 @@ async fn handle_client(
                     send_line(&tx, peer, None, "ERR 400 NOT_CONNECTED".into()).await?;
                 }
             }
+        }
+    }
+    if let Some(name) = username {
+        let events = state.lock().await.disconnect(&name);
+        state.lock().await.send_events(events);
     }
     drop(tx);
     let _ = writer_task.await;
