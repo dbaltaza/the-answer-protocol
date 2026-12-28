@@ -128,6 +128,14 @@ async fn handle_client(
             continue;
         }
         commands.push_back(now);
+        let command = match ClientCommand::parse(raw) {
+            Ok(command) => command,
+            Err(err) => {
+                warn!(%peer, error = %err, "malformed command");
+                send_line(&tx, peer, username.as_deref(), "ERR 400 BAD_COMMAND".into()).await?;
+                continue;
+            }
+        };
     }
     drop(tx);
     let _ = writer_task.await;
