@@ -37,8 +37,23 @@ pub async fn run(addr: SocketAddr, world_path: String) -> io::Result<()> {
     let state = Arc::new(Mutex::new(GameState::new(data)));
     let listener = TcpListener::bind(addr).await?;
     println!("\x1b[32mTAP Server listening on {addr}\x1b[0m");
+    let mut connections: HashMap<std::net::IpAddr, VecDeque<Instant>> = HashMap::new();
     loop {
         let (stream, peer) = listener.accept().await?;
+        let now = Instant::now();
+        let attempts = connections.entry(peer.ip()).or_default();
+        while attempts
+            .front()
+            .is_some_and(|at| now.duration_since(*at) > Duration::from_secs(10))
+        {
+            attempts.pop_front();
+        }
+        attempts.push_back(now);
+        if attempts.len() > 100 {
+            warn!(ip = %peer.ip(), "rapid connection burst");
+            drop(stream);
+            continue;
+        }
         info!(%peer, "client connected");
         let state = state.clone();
         tokio::spawn(async move {
