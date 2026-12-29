@@ -31,6 +31,25 @@ async fn send_line(
         .map_err(|_| io::Error::other("client output closed"))
 }
 
+pub async fn run(addr: SocketAddr, world_path: String) -> io::Result<()> {
+    let data = WorldData::load(&world_path)
+        .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
+    let state = Arc::new(Mutex::new(GameState::new(data)));
+    let listener = TcpListener::bind(addr).await?;
+    println!("\x1b[32mTAP Server listening on {addr}\x1b[0m");
+    loop {
+        let (stream, peer) = listener.accept().await?;
+        info!(%peer, "client connected");
+        let state = state.clone();
+        tokio::spawn(async move {
+            if let Err(err) = handle_client(stream, peer, state).await {
+                error!(%peer, error = %err, "session error");
+            }
+            info!(%peer, "client disconnected");
+        });
+    }
+}
+
 async fn handle_client(
     stream: TcpStream,
     peer: SocketAddr,
