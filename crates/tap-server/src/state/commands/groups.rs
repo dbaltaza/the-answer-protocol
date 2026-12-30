@@ -3,6 +3,8 @@ use std::collections::HashSet;
 use tracing::info;
 
 impl GameState {
+    /// Executa CREATE, INVITE, JOIN ou LEAVE a partir de `args` para o jogador indicado.
+    /// Valida pertença e convites e envia eventos aos membros afetados.
     pub(in crate::state) fn group(&mut self, username: &str, args: &str) -> Reply {
         let mut words = args.splitn(2, char::is_whitespace);
         let action = words.next().unwrap_or_default().to_ascii_uppercase();
@@ -53,6 +55,7 @@ impl GameState {
                 else {
                     return err(404, "GROUP_NOT_FOUND");
                 };
+                // Conhecer o id do grupo não basta: só um convite permite entrar.
                 if !self.players[username].invites.contains(group) {
                     return err(403, "INVITE_REQUIRED");
                 }

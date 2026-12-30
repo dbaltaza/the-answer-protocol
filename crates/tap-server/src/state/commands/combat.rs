@@ -4,6 +4,8 @@ use tracing::{info, warn};
 const PLAYER_DAMAGE: i32 = 10;
 
 impl GameState {
+    /// Devolve o diálogo de um NPC identificado pelo id ou nome dentro da sala atual.
+    /// `room` limita a procura aos NPCs presentes nessa sala.
     pub(in crate::state) fn talk(&self, room: &str, target: &str) -> Reply {
         let Some(npc) = self.data.npcs.iter().find(|npc| {
             self.npc_rooms.get(&npc.id).is_some_and(|r| r == room)
@@ -15,6 +17,8 @@ impl GameState {
         json_reply(json!({"npc":npc.id,"dialogue":npc.dialogue}))
     }
 
+    /// Aplica um ataque do jogador a um NPC hostil da sala e atualiza combate, HP e quests.
+    /// Pode gerar eventos de combate e respawn; devolve o resultado em JSON ou um erro de regra.
     pub(in crate::state) fn attack(&mut self, username: &str, room: &str, target: &str) -> Reply {
         let Some(npc) = self.data.npcs.iter().find(|npc| {
             self.npc_rooms.get(&npc.id).is_some_and(|r| r == room)
@@ -64,6 +68,7 @@ impl GameState {
             info!(player = %username, npc = %id, "combat ended; NPC defeated");
         } else {
             let hit = 25;
+            // O contra-ataque só acontece se o NPC sobreviver ao golpe do jogador.
             let respawned = {
                 let player = self.players.get_mut(username).expect("connected player");
                 player.combat = Some(id.clone());
