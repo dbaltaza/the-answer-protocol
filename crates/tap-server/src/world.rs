@@ -64,7 +64,9 @@ impl WorldData {
         let data: Self = serde_json::from_str(&raw).map_err(|err| {
             return format!("invalid world JSON {}: {err}", path.display());
         })?;
+
         data.validate()?;
+
         return Ok(data);
     }
 
@@ -99,15 +101,19 @@ impl WorldData {
             },
             "quest",
         )?;
+
         if rooms.len() < 8 {
             return Err("world requires at least 8 rooms".into());
         }
+
         if !rooms.contains_key(&self.spawn_room) {
             return Err("spawn_room does not exist".into());
         }
+
         if !rooms.contains_key(&self.safe_respawn_room) {
             return Err("safe_respawn_room does not exist".into());
         }
+
         for room in &self.rooms {
             if room.id.trim().is_empty()
                 || room.name.trim().is_empty()
@@ -118,6 +124,7 @@ impl WorldData {
                     room.id
                 ));
             }
+
             for (direction, dest) in &room.exits {
                 if direction.trim().is_empty()
                     || direction.chars().any(|character| {
@@ -131,6 +138,7 @@ impl WorldData {
                 }
             }
         }
+
         for item in &self.items {
             if item.id.trim().is_empty()
                 || item.name.trim().is_empty()
@@ -141,19 +149,24 @@ impl WorldData {
                     item.id
                 ));
             }
+
             if let Some(room) = &item.initial_room {
                 if !rooms.contains_key(room) {
                     return Err(format!("item {} starts in missing room {room}", item.id));
                 }
             }
         }
+
         let mut item_names = HashSet::new();
+
         for item in &self.items {
             if !item_names.insert(item.name.to_lowercase()) {
                 return Err(format!("duplicate item display name: {}", item.name));
             }
         }
+
         let mut npc_names = HashSet::new();
+
         for npc in &self.npcs {
             if npc.name.trim().is_empty()
                 || npc.role.trim().is_empty()
@@ -164,54 +177,66 @@ impl WorldData {
                     npc.id
                 ));
             }
+
             if !npc_names.insert(npc.name.to_lowercase()) {
                 return Err(format!("duplicate NPC display name: {}", npc.name));
             }
+
             if !rooms.contains_key(&npc.room) {
                 return Err(format!(
                     "NPC {} references missing room {}",
                     npc.id, npc.room
                 ));
             }
+
             if npc.hp <= 0 {
                 return Err(format!("NPC {} must have positive HP", npc.id));
             }
         }
+
         for quest in &self.quests {
             if quest.title.trim().is_empty() {
                 return Err(format!("quest {} has an empty title", quest.id));
             }
+
             if !matches!(quest.kind.as_str(), "fetch" | "defeat") {
                 return Err(format!(
                     "quest {} has unsupported type {}",
                     quest.id, quest.kind
                 ));
             }
+
             if !npcs.contains_key(&quest.giver_npc) {
                 return Err(format!("quest {} references missing giver", quest.id));
             }
+
             if let Some(id) = &quest.required_item {
                 if !items.contains_key(id) {
                     return Err(format!("quest {} references missing item {id}", quest.id));
                 }
             }
+
             if let Some(id) = &quest.reward_item {
                 if !items.contains_key(id) {
                     return Err(format!("quest {} references missing reward {id}", quest.id));
                 }
             }
+
             if let Some(id) = &quest.target_npc {
                 if !npcs.contains_key(id) {
                     return Err(format!("quest {} references missing NPC {id}", quest.id));
                 }
             }
+
             if quest.kind == "fetch" && quest.required_item.is_none() {
                 return Err(format!("fetch quest {} has no required item", quest.id));
             }
+
             if quest.kind == "defeat" && quest.target_npc.is_none() {
                 return Err(format!("defeat quest {} has no target NPC", quest.id));
             }
         }
+
         if self
             .items
             .iter()
@@ -226,6 +251,7 @@ impl WorldData {
                 "world requires at least 4 distinct items, including 2 obtainable items".into(),
             );
         }
+
         if self
             .npcs
             .iter()
@@ -238,24 +264,30 @@ impl WorldData {
         {
             return Err("world requires at least 3 distinct NPC roles".into());
         }
+
         if self.quests.len() < 2 {
             return Err("world requires at least 2 quests".into());
         }
+
         let mut reached = HashSet::new();
         let mut todo = vec![self.spawn_room.as_str()];
+
         while let Some(room) = todo.pop() {
             if reached.insert(room) {
                 todo.extend(rooms[room].exits.values().map(String::as_str));
             }
         }
+
         if reached.len() != rooms.len() {
             return Err("all rooms must be reachable from spawn_room".into());
         }
+
         if !self.rooms.iter().any(|r| {
             return r.exits.len() >= 3;
         }) {
             return Err("world requires an optional branch (a room with at least 3 exits)".into());
         }
+
         // Kahn remove salas sem predecessores; sobrar alguma significa que há um ciclo.
         let mut indegree: HashMap<&str, usize> = rooms
             .keys()
@@ -263,6 +295,7 @@ impl WorldData {
                 return (id.as_str(), 0);
             })
             .collect();
+
         for room in &self.rooms {
             for dest in room.exits.values() {
                 *indegree
@@ -270,6 +303,7 @@ impl WorldData {
                     .expect("validated destination") += 1;
             }
         }
+
         let mut acyclic = indegree
             .iter()
             .filter(|(_, degree)| {
@@ -279,7 +313,9 @@ impl WorldData {
                 return *id;
             })
             .collect::<Vec<_>>();
+
         let mut removed = 0;
+
         while let Some(room_id) = acyclic.pop() {
             removed += 1;
             for dest in rooms[room_id].exits.values() {
@@ -292,9 +328,11 @@ impl WorldData {
                 }
             }
         }
+
         if removed == rooms.len() {
             return Err("room graph requires at least one loop".into());
         }
+
         return Ok(());
     }
 }
@@ -307,11 +345,13 @@ fn unique<'a, T>(
     kind: &str,
 ) -> Result<HashMap<String, &'a T>, String> {
     let mut result = HashMap::new();
+
     for value in values {
         let key = id(value);
         if key.trim().is_empty() || result.insert(key.clone(), value).is_some() {
             return Err(format!("duplicate or empty {kind} id: {key}"));
         }
     }
+
     return Ok(result);
 }

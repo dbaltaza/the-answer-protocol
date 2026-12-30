@@ -44,6 +44,7 @@ pub async fn run(addr: SocketAddr, world_path: String) -> io::Result<()> {
     let listener = TcpListener::bind(addr).await?;
     println!("\x1b[32mTAP Server listening on {addr}\x1b[0m");
     let mut connections: HashMap<std::net::IpAddr, VecDeque<Instant>> = HashMap::new();
+
     loop {
         let (stream, peer) = listener.accept().await?;
         let now = Instant::now();
@@ -125,6 +126,7 @@ async fn handle_client(
                 break;
             }
         }
+
         if !terminated {
             break;
         }
@@ -140,12 +142,15 @@ async fn handle_client(
             .await?;
             continue;
         }
+
         if line.last() == Some(&b'\n') {
             line.pop();
         }
+
         if line.last() == Some(&b'\r') {
             line.pop();
         }
+
         let raw = match std::str::from_utf8(&line) {
             Ok(value) => value,
             Err(_) => {
@@ -162,11 +167,13 @@ async fn handle_client(
 
         info!(%peer, raw, "command received");
         let now = Instant::now();
+
         while commands.front().is_some_and(|at| {
             return now.duration_since(*at) > RATE_WINDOW;
         }) {
             commands.pop_front();
         }
+
         if commands.len() >= MAX_COMMANDS_PER_WINDOW {
             warn!(%peer, player = ?username, "command flooding detected");
             send_line(
@@ -178,6 +185,7 @@ async fn handle_client(
             .await?;
             continue;
         }
+
         commands.push_back(now);
         let command = match ClientCommand::parse(raw) {
             Ok(command) => command,
@@ -195,6 +203,7 @@ async fn handle_client(
             // Não manter o lock durante I/O: um cliente lento bloquearia os outros.
             drop(state_guard);
             send_line(&tx, peer, Some(name), reply.line).await?;
+
             if reply.close {
                 break;
             }
@@ -222,6 +231,7 @@ async fn handle_client(
             }
         }
     }
+
     if let Some(name) = username {
         let events = state.lock().await.disconnect(&name);
         // disconnect remove a sessão e prepara avisos para quem continua ligado.
@@ -229,5 +239,6 @@ async fn handle_client(
     }
     drop(tx);
     let _ = writer_task.await;
+
     return Ok(());
 }

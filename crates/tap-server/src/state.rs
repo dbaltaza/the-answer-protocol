@@ -138,6 +138,7 @@ impl GameState {
             .collect();
 
         self.send_events(events);
+
         return Ok(());
     }
 
@@ -173,6 +174,7 @@ impl GameState {
             return (name.clone(), format!("EVT STATS players={count}"));
         }));
         events.extend(group_events);
+
         return events;
     }
 
@@ -259,6 +261,7 @@ impl GameState {
             })
             .collect::<Vec<_>>();
         names.sort();
+
         return names;
     }
 
@@ -299,6 +302,7 @@ impl GameState {
         let failed = self.players.get(name).is_some_and(|player| {
             return player.tx.try_send(format!("{event}\n")).is_err();
         });
+
         if failed {
             let events = self.disconnect(name);
             self.send_events(events);
