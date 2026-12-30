@@ -128,13 +128,11 @@ TAP uses a simple turn sequence for shared-room combat:
 
 Quests are defined declaratively in `world/world.json` and tracked per connected player session:
 
-- **Discovery & Inspection:**
-  - `TALK <npc>` reveals quest hooks from `quest_giver` and `dialogue` NPCs.
-  - `QUESTS` lists available, active, and completed quests.
-  - `QUEST <accept|complete|status> <quest_id>` manages quest lifecycle.
+- **Discovery & Inspection:** `QUEST <npc>` activates that NPC's available quest; `QUESTS` lists active and completed quests.
+- **Completion:** The fetch quest completes when its required item is taken, consuming it. The defeat quest completes when its target NPC is defeated. A reward item is placed in the player's inventory if that unique item is not already held.
 - **Included Quests (>= 2 distinct archetypes):**
-  1. **`quest.herbs` (*Herbs for the Market* — Fetch Quest):** Issued by *Master Elara* (`apothecary` at `loc.market`). Requires obtaining unique item `item.herbs` (*Healing Herbs*) from `loc.woods` and turning it in for `item.bread`.
-  2. **`quest.bandit` (*Clear the Forgotten Ruins* — Defeat Quest):** Issued by *Town Guard* (`guard` at `loc.gate`). Requires defeating `bandit` (*Ruins Bandit*) in `loc.ruins` and reporting back to receive `item.badge` (*Guard Badge*).
+  1. **`quest.herbs` (*Herbs for the Market* — Fetch Quest):** Issued by *Master Elara* (`apothecary` at `loc.market`). Taking `item.herbs` (*Healing Herbs*) from `loc.woods` completes it and awards `item.bread` (*Warm Bread*).
+  2. **`quest.bandit` (*Clear the Forgotten Ruins* — Defeat Quest):** Issued by *Town Guard* (`guard` at `loc.gate`). Defeating `bandit` (*Ruins Bandit*) in `loc.ruins` completes it and awards `item.badge` (*Guard Badge*).
 
 ---
 
