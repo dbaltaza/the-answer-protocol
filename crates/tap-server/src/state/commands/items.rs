@@ -11,7 +11,9 @@ impl GameState {
             target,
             self.room_items
                 .get(room)
-                .map(Vec::as_slice)
+                .map(|items| {
+                    return Vec::as_slice(items);
+                })
                 .unwrap_or_default(),
         ) else {
             return err(404, "ITEM_NOT_FOUND");
@@ -19,7 +21,9 @@ impl GameState {
         self.room_items
             .get_mut(room)
             .expect("validated room")
-            .retain(|value| value != &id);
+            .retain(|value| {
+                return value != &id;
+            });
         self.players
             .get_mut(username)
             .expect("connected player")
@@ -30,15 +34,21 @@ impl GameState {
         let active = self.players[username]
             .quests
             .iter()
-            .filter(|(_, status)| *status == "active")
-            .map(|(id, _)| id.clone())
+            .filter(|(_, status)| {
+                return *status == "active";
+            })
+            .map(|(id, _)| {
+                return id.clone();
+            })
             .collect::<Vec<_>>();
         for quest_id in active {
             let quest = self
                 .data
                 .quests
                 .iter()
-                .find(|q| q.id == quest_id)
+                .find(|q| {
+                    return q.id == quest_id;
+                })
                 .expect("known quest")
                 .clone();
             if quest.kind == "fetch" && quest.required_item.as_deref() == Some(id.as_str()) {
@@ -54,10 +64,10 @@ impl GameState {
         for event in out {
             self.send_room_event_except(room, username, event);
         }
-        Reply {
+        return Reply {
             line: format!("OK taken={id}"),
             close: false,
-        }
+        };
     }
 
     /// Remove do inventário o item identificado por id ou nome e coloca-o na sala atual.
@@ -75,7 +85,9 @@ impl GameState {
             .get_mut(username)
             .expect("connected player")
             .inventory
-            .retain(|v| v != &id);
+            .retain(|v| {
+                return v != &id;
+            });
         self.room_items
             .get_mut(room)
             .expect("validated room")
@@ -86,22 +98,24 @@ impl GameState {
             username,
             format!("EVT ROOM ITEM DROP {username} {id}"),
         );
-        Reply {
+        return Reply {
             line: format!("OK dropped={id}"),
             close: false,
-        }
+        };
     }
 }
 
 /// Procura `target` por id ou nome apenas entre os ids atualmente disponíveis.
 fn resolve_item(items: &[ItemDef], target: &str, available: &[String]) -> Option<String> {
     // Aceita id ou nome, mas só resolve itens que estejam no local indicado pelo chamador.
-    items
+    return items
         .iter()
         .find(|item| {
-            available.contains(&item.id)
+            return available.contains(&item.id)
                 && (item.id.eq_ignore_ascii_case(target.trim())
-                    || item.name.eq_ignore_ascii_case(target.trim()))
+                    || item.name.eq_ignore_ascii_case(target.trim()));
         })
-        .map(|item| item.id.clone())
+        .map(|item| {
+            return item.id.clone();
+        });
 }

@@ -39,13 +39,17 @@ impl GameState {
         self.send_events(
             recipients
                 .into_iter()
-                .filter(|name| name != username)
-                .map(|name| (name, event.clone()))
+                .filter(|name| {
+                    return name != username;
+                })
+                .map(|name| {
+                    return (name, event.clone());
+                })
                 .collect(),
         );
-        Reply {
+        return Reply {
             line: "OK".into(),
             close: false,
-        }
+        };
     }
 }

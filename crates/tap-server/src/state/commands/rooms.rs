@@ -10,7 +10,9 @@ impl GameState {
             .data
             .rooms
             .iter()
-            .find(|r| r.id == room_id)
+            .find(|r| {
+                return r.id == room_id;
+            })
             .expect("validated room");
         let items = self.room_items.get(room_id).cloned().unwrap_or_default();
         let mut exits = serde_json::Map::new();
@@ -20,13 +22,17 @@ impl GameState {
         let mut npcs = self
             .npc_rooms
             .iter()
-            .filter(|(_, place)| place.as_str() == room_id)
-            .map(|(id, _)| id.clone())
+            .filter(|(_, place)| {
+                return place.as_str() == room_id;
+            })
+            .map(|(id, _)| {
+                return id.clone();
+            })
             .collect::<Vec<_>>();
         npcs.sort();
-        json_reply(
+        return json_reply(
             json!({"room":{"id":room.id,"name":room.name,"description":room.description,"exits":exits},"players":self.players_in_room(room_id),"items":items,"npcs":npcs}),
-        )
+        );
     }
 
     /// Move `username` da sala atual na direção pedida e notifica as salas afetadas.
@@ -41,12 +47,19 @@ impl GameState {
             .data
             .rooms
             .iter()
-            .find(|r| r.id == old_room)
+            .find(|r| {
+                return r.id == old_room;
+            })
             .and_then(|r| {
-                r.exits
+                return r
+                    .exits
                     .iter()
-                    .find(|(d, _)| d.eq_ignore_ascii_case(direction))
-                    .map(|(_, dest)| dest.clone())
+                    .find(|(d, _)| {
+                        return d.eq_ignore_ascii_case(direction);
+                    })
+                    .map(|(_, dest)| {
+                        return dest.clone();
+                    });
             });
         let Some(dest) = dest else {
             return err(301, "NO_EXIT");
@@ -57,19 +70,25 @@ impl GameState {
         let mut events = self
             .players_in_room(old_room)
             .into_iter()
-            .map(|n| (n, format!("EVT ROOM PRESENCE LEAVE {username}")))
+            .map(|n| {
+                return (n, format!("EVT ROOM PRESENCE LEAVE {username}"));
+            })
             .collect::<Vec<_>>();
         events.extend(
             self.players_in_room(&dest)
                 .into_iter()
-                .filter(|n| n != username)
-                .map(|n| (n, format!("EVT ROOM PRESENCE ENTER {username}"))),
+                .filter(|n| {
+                    return n != username;
+                })
+                .map(|n| {
+                    return (n, format!("EVT ROOM PRESENCE ENTER {username}"));
+                }),
         );
         self.send_events(events);
         info!(player = %username, from = %old_room, to = %dest, "player moved");
-        Reply {
+        return Reply {
             line: format!("OK room={dest}"),
             close: false,
-        }
+        };
     }
 }
