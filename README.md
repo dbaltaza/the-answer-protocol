@@ -113,14 +113,14 @@ All wire messages are UTF-8 encoded and terminated by a single newline (`\n`), s
 
 ## Combat System
 
- TAP implements deterministic/turn-paced shared-room combat:
+TAP uses a simple turn sequence for shared-room combat:
 
 - **Base Stats:** Every player enters the world with **100 HP**. Hostile NPCs (`role = "enemy"`, e.g., `Ruins Bandit`) define individual max HP pools in `world/world.json`.
 - **Engaging (`ATTACK <target>`):**
-  - Deals calculated damage to an enemy NPC in the same room and logs/broadcasts the combat event to players present.
-  - Living enemies immediately **counter-attack** on their turn response, damaging the attacker.
-- **Inspection (`STATUS`):** Displays current HP, max HP, active group, and whether the player is currently engaged in combat.
-- **Defeat & Respawn:** Reaching **0 HP** clears active combat threat and respawns the player at `safe_respawn_room` (`loc.sanctuary` — *Quiet Sanctuary*) with reduced health (50 HP), broadcasting departure/arrival and defeat notices.
+  - Deals 10 damage to an enemy NPC in the same room. A surviving enemy immediately counter-attacks for 25 damage.
+  - The response reports both current HP values; combat updates are logged and broadcast to the room.
+- **Inspection (`STATUS`):** Displays current and maximum player HP, `healthy` or `wounded` status, and whether a living enemy is still in combat with the player.
+- **Defeat & Respawn:** Reaching **0 HP** respawns the player at `safe_respawn_room` (`loc.sanctuary` — *Quiet Sanctuary*) with reduced health (50 HP). The `ATTACK` response includes `respawn_room` so the acting client can update its room view; other players receive departure/arrival and combat events.
 
 ---
 
