@@ -54,6 +54,8 @@ pub struct QuestDef {
 }
 
 impl WorldData {
+    /// Lê o JSON em `path`, descodifica-o e valida as referências do mundo.
+    /// Devolve os dados carregados ou uma mensagem com o erro de leitura, JSON ou validação.
     pub fn load(path: impl AsRef<Path>) -> Result<Self, String> {
         let path = path.as_ref();
         let raw = fs::read_to_string(path)
@@ -64,6 +66,8 @@ impl WorldData {
         Ok(data)
     }
 
+    /// Verifica unicidade, referências, regras mínimas e conectividade do mapa.
+    /// Devolve `Ok(())` se o mundo estiver pronto para iniciar ou uma descrição do primeiro erro encontrado.
     pub fn validate(&self) -> Result<(), String> {
         let rooms: HashMap<_, _> = unique(&self.rooms, |v| &v.id, "room")?;
         let items: HashMap<_, _> = unique(&self.items, |v| &v.id, "item")?;
@@ -216,6 +220,7 @@ impl WorldData {
         if !self.rooms.iter().any(|r| r.exits.len() >= 3) {
             return Err("world requires an optional branch (a room with at least 3 exits)".into());
         }
+        // Kahn remove salas sem predecessores; sobrar alguma significa que há um ciclo.
         let mut indegree: HashMap<&str, usize> = rooms.keys().map(|id| (id.as_str(), 0)).collect();
         for room in &self.rooms {
             for dest in room.exits.values() {
@@ -249,6 +254,8 @@ impl WorldData {
     }
 }
 
+/// Cria um índice por id e rejeita ids vazios ou repetidos.
+/// `values` fornece os elementos, `id` extrai o respetivo id e `kind` identifica o tipo no erro.
 fn unique<'a, T>(
     values: &'a [T],
     id: impl Fn(&'a T) -> &'a String,

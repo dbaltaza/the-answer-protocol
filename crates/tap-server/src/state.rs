@@ -39,6 +39,8 @@ pub struct Reply {
 }
 
 impl GameState {
+    /// Inicializa o estado mutável a partir dos dados de mundo já validados.
+    /// Coloca itens iniciais nas salas e cria os registos de HP dos NPCs.
     pub fn new(data: WorldData) -> Self {
         let room_items = data
             .rooms
@@ -70,14 +72,18 @@ impl GameState {
         state
     }
 
+    /// Devolve o número de jogadores autenticados neste estado.
     pub fn player_count(&self) -> usize {
         self.players.len()
     }
 
+    /// Devolve os ids dos itens na sala ou `None` se a sala não existir.
     pub fn room_items(&self, room: &str) -> Option<&[String]> {
         self.room_items.get(room).map(Vec::as_slice)
     }
 
+    /// Valida `username` e cria a sessão ligada a `tx` na sala inicial.
+    /// Rejeita nomes inválidos ou ocupados e avisa os jogadores ligados sobre a nova contagem.
     pub fn authenticate(
         &mut self,
         username: String,
@@ -115,7 +121,10 @@ impl GameState {
         Ok(())
     }
 
+    /// Remove o jogador e devolve eventos de saída para a sala, grupo e servidor.
+    /// Se o nome não estiver ligado, devolve uma lista vazia.
     pub fn disconnect(&mut self, username: &str) -> Vec<(String, String)> {
+        // Remover primeiro faz com que os eventos de saída só cheguem a jogadores ainda ligados.
         let Some(player) = self.players.remove(username) else {
             return Vec::new();
         };
@@ -149,6 +158,8 @@ impl GameState {
         events
     }
 
+    /// Aplica um comando já parseado às regras do jogo para `username`.
+    /// Devolve a linha de protocolo da resposta e indica se a ligação deve fechar.
     pub fn dispatch(&mut self, username: &str, command: ClientCommand) -> Reply {
         let Some(room) = self.players.get(username).map(|p| p.room.clone()) else {
             return err(400, "NOT_CONNECTED");
@@ -191,8 +202,11 @@ impl GameState {
         }
     }
 
+    /// Tenta colocar cada evento na fila do respetivo jogador e remove sessões sem fila utilizável.
+    /// Cada par contém o nome do destinatário e a linha do evento sem newline final.
     pub fn send_events(&mut self, events: Vec<(String, String)>) {
         let mut failed = HashSet::new();
+        // try_send não espera com o estado bloqueado; uma fila indisponível remove a sessão.
         for (recipient, event) in events {
             if self
                 .players
@@ -209,6 +223,7 @@ impl GameState {
         }
     }
 
+    /// Lista por ordem alfabética os jogadores atualmente na sala indicada.
     fn players_in_room(&self, room: &str) -> Vec<String> {
         let mut names = self
             .players
@@ -220,6 +235,7 @@ impl GameState {
         names
     }
 
+    /// Envia um evento a todos os jogadores da sala, exceto `except`.
     fn send_room_event_except(&mut self, room: &str, except: &str, event: String) {
         let events = self
             .players_in_room(room)
@@ -230,6 +246,7 @@ impl GameState {
         self.send_events(events);
     }
 
+    /// Envia um evento aos membros do grupo, exceto `except`.
     fn send_group_event_except(&mut self, group: &str, except: &str, event: String) {
         let events = self
             .groups
@@ -242,6 +259,7 @@ impl GameState {
         self.send_events(events);
     }
 
+    /// Enfileira um evento para um jogador; se a fila falhar, remove a sessão.
     fn send_to(&mut self, name: &str, event: String) {
         let failed = self
             .players
@@ -254,6 +272,7 @@ impl GameState {
     }
 }
 
+/// Confirma que o nome não está vazio, não excede 32 bytes e não contém whitespace ou controlos.
 fn valid_username(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 32
@@ -261,6 +280,7 @@ fn valid_username(name: &str) -> bool {
         && !name.chars().any(char::is_whitespace)
 }
 
+/// Constrói uma resposta de erro do protocolo com o código e a mensagem fornecidos.
 fn err(code: u16, message: &str) -> Reply {
     Reply {
         line: format!("ERR {code} {message}"),
@@ -268,6 +288,7 @@ fn err(code: u16, message: &str) -> Reply {
     }
 }
 
+/// Serializa um valor JSON no formato de resposta `OK` do protocolo.
 fn json_reply(value: Value) -> Reply {
     Reply {
         line: format!("OK {value}"),

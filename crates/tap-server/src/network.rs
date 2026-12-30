@@ -19,6 +19,8 @@ const OUTBOX: usize = 128;
 const MAX_COMMANDS_PER_WINDOW: usize = 60;
 const RATE_WINDOW: Duration = Duration::from_secs(5);
 
+/// Acrescenta newline à mensagem e coloca-a na fila de saída da ligação.
+/// `username` serve apenas para identificar o jogador nos logs; o erro indica que a fila fechou.
 async fn send_line(
     tx: &mpsc::Sender<String>,
     peer: SocketAddr,
@@ -31,9 +33,12 @@ async fn send_line(
         .map_err(|_| io::Error::other("client output closed"))
 }
 
+/// Carrega e valida o mundo, abre o listener TCP e inicia uma tarefa por ligação aceite.
+/// `addr` é o endereço de escuta e `world_path` aponta para o JSON do mundo; devolve erros de arranque ou de accept.
 pub async fn run(addr: SocketAddr, world_path: String) -> io::Result<()> {
     let data = WorldData::load(&world_path)
         .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
+    // Arc partilha o estado entre tarefas; Mutex serializa as alterações ao mundo.
     let state = Arc::new(Mutex::new(GameState::new(data)));
     let listener = TcpListener::bind(addr).await?;
     println!("\x1b[32mTAP Server listening on {addr}\x1b[0m");
@@ -56,6 +61,7 @@ pub async fn run(addr: SocketAddr, world_path: String) -> io::Result<()> {
         }
         info!(%peer, "client connected");
         let state = state.clone();
+        // Cada ligação espera pela sua própria sessão sem parar o accept loop.
         tokio::spawn(async move {
             if let Err(err) = handle_client(stream, peer, state).await {
                 error!(%peer, error = %err, "session error");
@@ -65,6 +71,8 @@ pub async fn run(addr: SocketAddr, world_path: String) -> io::Result<()> {
     }
 }
 
+/// Gere uma sessão: lê comandos em linhas, autentica o jogador e envia respostas/eventos.
+/// Recebe a ligação, o endereço remoto e o estado partilhado; devolve erros de leitura ou escrita TCP.
 async fn handle_client(
     stream: TcpStream,
     peer: SocketAddr,
@@ -76,6 +84,7 @@ async fn handle_client(
         .write_all(format!("OK hello proto={PROTOCOL_VERSION}\n").as_bytes())
         .await?;
     let (tx, mut rx) = mpsc::channel::<String>(OUTBOX);
+    // Uma tarefa é dona do writer para serializar respostas e eventos na ligação.
     let writer_task = tokio::spawn(async move {
         while let Some(line) = rx.recv().await {
             if writer.write_all(line.as_bytes()).await.is_err() {
@@ -84,6 +93,7 @@ async fn handle_client(
         }
     });
     let mut reader = BufReader::new(reader);
+    // TCP não preserva mensagens; acumulamos bytes até newline e limitamos cada linha.
     let mut line = Vec::with_capacity(256);
     let mut username = None;
     let mut commands = VecDeque::new();
@@ -171,8 +181,10 @@ async fn handle_client(
             }
         };
         if let Some(name) = username.as_deref() {
+            // lock().await espera até esta tarefa poder aceder ao estado partilhado.
             let mut state_guard = state.lock().await;
             let reply = state_guard.dispatch(name, command);
+            // Não manter o lock durante I/O: um cliente lento bloquearia os outros.
             drop(state_guard);
             send_line(&tx, peer, Some(name), reply.line).await?;
             if reply.close {
@@ -204,6 +216,7 @@ async fn handle_client(
     }
     if let Some(name) = username {
         let events = state.lock().await.disconnect(&name);
+        // disconnect remove a sessão e prepara avisos para quem continua ligado.
         state.lock().await.send_events(events);
     }
     drop(tx);
