@@ -2,6 +2,8 @@ use super::super::{err, GameState, Reply};
 use tap_protocol::ChatChannel;
 
 impl GameState {
+    /// Distribui `message` aos destinatários do canal global, da sala ou do grupo.
+    /// Recebe o jogador, a sala atual, o canal e o texto; rejeita controlos e jogadores sem grupo.
     pub(in crate::state) fn chat(
         &mut self,
         username: &str,
@@ -33,6 +35,7 @@ impl GameState {
             ChatChannel::Group => ("GROUP", "CHAT"),
         };
         let event = format!("EVT {scope} {kind} {username} {message}");
+        // O emissor recebe o OK normal; só os outros destinatários recebem o evento de chat.
         self.send_events(
             recipients
                 .into_iter()

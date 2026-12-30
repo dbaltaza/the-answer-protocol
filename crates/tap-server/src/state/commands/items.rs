@@ -3,6 +3,8 @@ use crate::world::ItemDef;
 use tracing::info;
 
 impl GameState {
+    /// Retira da sala o item identificado por id ou nome e coloca-o no inventário do jogador.
+    /// Também verifica e completa quests fetch que exigem esse item.
     pub(in crate::state) fn take(&mut self, username: &str, room: &str, target: &str) -> Reply {
         let Some(id) = resolve_item(
             &self.data.items,
@@ -58,6 +60,7 @@ impl GameState {
         }
     }
 
+    /// Remove do inventário o item identificado por id ou nome e coloca-o na sala atual.
     pub(in crate::state) fn drop_item(
         &mut self,
         username: &str,
@@ -90,7 +93,9 @@ impl GameState {
     }
 }
 
+/// Procura `target` por id ou nome apenas entre os ids atualmente disponíveis.
 fn resolve_item(items: &[ItemDef], target: &str, available: &[String]) -> Option<String> {
+    // Aceita id ou nome, mas só resolve itens que estejam no local indicado pelo chamador.
     items
         .iter()
         .find(|item| {

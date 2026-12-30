@@ -3,6 +3,8 @@ use serde_json::json;
 use tracing::info;
 
 impl GameState {
+    /// Constrói a resposta LOOK com detalhes da sala, jogadores, itens e NPCs.
+    /// `room_id` identifica uma sala validada do mundo.
     pub(in crate::state) fn look(&self, room_id: &str) -> Reply {
         let room = self
             .data
@@ -27,6 +29,8 @@ impl GameState {
         )
     }
 
+    /// Move `username` da sala atual na direção pedida e notifica as salas afetadas.
+    /// Devolve `NO_EXIT` se `direction` não corresponder a uma saída.
     pub(in crate::state) fn move_player(
         &mut self,
         username: &str,
