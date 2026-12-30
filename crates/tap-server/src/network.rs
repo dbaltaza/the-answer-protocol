@@ -28,16 +28,17 @@ async fn send_line(
     line: String,
 ) -> io::Result<()> {
     info!(%peer, player = ?username, response = %line, "wire message sent");
-    tx.send(format!("{line}\n"))
-        .await
-        .map_err(|_| io::Error::other("client output closed"))
+    return tx.send(format!("{line}\n")).await.map_err(|_| {
+        return io::Error::other("client output closed");
+    });
 }
 
 /// Carrega e valida o mundo, abre o listener TCP e inicia uma tarefa por ligação aceite.
 /// `addr` é o endereço de escuta e `world_path` aponta para o JSON do mundo; devolve erros de arranque ou de accept.
 pub async fn run(addr: SocketAddr, world_path: String) -> io::Result<()> {
-    let data = WorldData::load(&world_path)
-        .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
+    let data = WorldData::load(&world_path).map_err(|err| {
+        return io::Error::new(io::ErrorKind::InvalidData, err);
+    })?;
     // Arc partilha o estado entre tarefas; Mutex serializa as alterações ao mundo.
     let state = Arc::new(Mutex::new(GameState::new(data)));
     let listener = TcpListener::bind(addr).await?;
@@ -47,10 +48,9 @@ pub async fn run(addr: SocketAddr, world_path: String) -> io::Result<()> {
         let (stream, peer) = listener.accept().await?;
         let now = Instant::now();
         let attempts = connections.entry(peer.ip()).or_default();
-        while attempts
-            .front()
-            .is_some_and(|at| now.duration_since(*at) > Duration::from_secs(10))
-        {
+        while attempts.front().is_some_and(|at| {
+            return now.duration_since(*at) > Duration::from_secs(10);
+        }) {
             attempts.pop_front();
         }
         attempts.push_back(now);
@@ -83,6 +83,7 @@ async fn handle_client(
     writer
         .write_all(format!("OK hello proto={PROTOCOL_VERSION}\n").as_bytes())
         .await?;
+
     let (tx, mut rx) = mpsc::channel::<String>(OUTBOX);
     // Uma tarefa é dona do writer para serializar respostas e eventos na ligação.
     let writer_task = tokio::spawn(async move {
@@ -97,6 +98,7 @@ async fn handle_client(
     let mut line = Vec::with_capacity(256);
     let mut username = None;
     let mut commands = VecDeque::new();
+
     loop {
         line.clear();
         let mut oversized = false;
@@ -106,8 +108,12 @@ async fn handle_client(
             if available.is_empty() {
                 break;
             }
-            let newline = available.iter().position(|byte| *byte == b'\n');
-            let take = newline.map_or(available.len(), |index| index + 1);
+            let newline = available.iter().position(|byte| {
+                return *byte == b'\n';
+            });
+            let take = newline.map_or(available.len(), |index| {
+                return index + 1;
+            });
             if !oversized && line.len().saturating_add(take) <= MAX_LINE + 1 {
                 line.extend_from_slice(&available[..take]);
             } else {
@@ -122,6 +128,7 @@ async fn handle_client(
         if !terminated {
             break;
         }
+
         if oversized {
             warn!(%peer, "oversized protocol line");
             send_line(
@@ -152,12 +159,12 @@ async fn handle_client(
                 continue;
             }
         };
+
         info!(%peer, raw, "command received");
         let now = Instant::now();
-        while commands
-            .front()
-            .is_some_and(|at| now.duration_since(*at) > RATE_WINDOW)
-        {
+        while commands.front().is_some_and(|at| {
+            return now.duration_since(*at) > RATE_WINDOW;
+        }) {
             commands.pop_front();
         }
         if commands.len() >= MAX_COMMANDS_PER_WINDOW {
@@ -180,6 +187,7 @@ async fn handle_client(
                 continue;
             }
         };
+
         if let Some(name) = username.as_deref() {
             // lock().await espera até esta tarefa poder aceder ao estado partilhado.
             let mut state_guard = state.lock().await;
@@ -221,5 +229,5 @@ async fn handle_client(
     }
     drop(tx);
     let _ = writer_task.await;
-    Ok(())
+    return Ok(());
 }

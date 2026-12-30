@@ -45,14 +45,25 @@ impl GameState {
         let room_items = data
             .rooms
             .iter()
-            .map(|r| (r.id.clone(), Vec::new()))
+            .map(|r| {
+                return (r.id.clone(), Vec::new());
+            })
             .collect::<HashMap<_, _>>();
+
         let mut state = Self {
-            npc_hp: data.npcs.iter().map(|n| (n.id.clone(), n.hp)).collect(),
+            npc_hp: data
+                .npcs
+                .iter()
+                .map(|n| {
+                    return (n.id.clone(), n.hp);
+                })
+                .collect(),
             npc_rooms: data
                 .npcs
                 .iter()
-                .map(|n| (n.id.clone(), n.room.clone()))
+                .map(|n| {
+                    return (n.id.clone(), n.room.clone());
+                })
                 .collect(),
             data,
             players: HashMap::new(),
@@ -60,6 +71,7 @@ impl GameState {
             groups: HashMap::new(),
             next_group: 1,
         };
+
         for item in &state.data.items {
             if let Some(room) = &item.initial_room {
                 state
@@ -69,17 +81,18 @@ impl GameState {
                     .push(item.id.clone());
             }
         }
-        state
+
+        return state;
     }
 
     /// Devolve o número de jogadores autenticados neste estado.
     pub fn player_count(&self) -> usize {
-        self.players.len()
+        return self.players.len();
     }
 
     /// Devolve os ids dos itens na sala ou `None` se a sala não existir.
     pub fn room_items(&self, room: &str) -> Option<&[String]> {
-        self.room_items.get(room).map(Vec::as_slice)
+        return self.room_items.get(room).map(Vec::as_slice);
     }
 
     /// Valida `username` e cria a sessão ligada a `tx` na sala inicial.
@@ -95,6 +108,7 @@ impl GameState {
         if self.players.contains_key(&username) {
             return Err(err(201, "NAME_IN_USE"));
         }
+
         let room = self.data.spawn_room.clone();
         self.players.insert(
             username.clone(),
@@ -109,16 +123,22 @@ impl GameState {
                 tx,
             },
         );
+
         info!(player = %username, %room, "player authenticated");
         let count = self.players.len();
         let events = self
             .players
             .keys()
-            .filter(|name| *name != &username)
-            .map(|name| (name.clone(), format!("EVT STATS players={count}")))
+            .filter(|name| {
+                return *name != &username;
+            })
+            .map(|name| {
+                return (name.clone(), format!("EVT STATS players={count}"));
+            })
             .collect();
+
         self.send_events(events);
-        Ok(())
+        return Ok(());
     }
 
     /// Remove o jogador e devolve eventos de saída para a sala, grupo e servidor.
@@ -132,11 +152,9 @@ impl GameState {
         if let Some(group) = player.group {
             if let Some(members) = self.groups.get_mut(&group) {
                 members.remove(username);
-                group_events.extend(
-                    members
-                        .iter()
-                        .map(|name| (name.clone(), format!("EVT GROUP LEAVE {username}"))),
-                );
+                group_events.extend(members.iter().map(|name| {
+                    return (name.clone(), format!("EVT GROUP LEAVE {username}"));
+                }));
                 if members.is_empty() {
                     self.groups.remove(&group);
                 }
@@ -146,25 +164,28 @@ impl GameState {
         let mut events = self
             .players_in_room(&player.room)
             .into_iter()
-            .map(|name| (name, format!("EVT ROOM PRESENCE LEAVE {username}")))
+            .map(|name| {
+                return (name, format!("EVT ROOM PRESENCE LEAVE {username}"));
+            })
             .collect::<Vec<_>>();
         let count = self.players.len();
-        events.extend(
-            self.players
-                .keys()
-                .map(|name| (name.clone(), format!("EVT STATS players={count}"))),
-        );
+        events.extend(self.players.keys().map(|name| {
+            return (name.clone(), format!("EVT STATS players={count}"));
+        }));
         events.extend(group_events);
-        events
+        return events;
     }
 
     /// Aplica um comando já parseado às regras do jogo para `username`.
     /// Devolve a linha de protocolo da resposta e indica se a ligação deve fechar.
     pub fn dispatch(&mut self, username: &str, command: ClientCommand) -> Reply {
-        let Some(room) = self.players.get(username).map(|p| p.room.clone()) else {
+        let Some(room) = self.players.get(username).map(|p| {
+            return p.room.clone();
+        }) else {
             return err(400, "NOT_CONNECTED");
         };
-        match command {
+
+        return match command {
             ClientCommand::Connect { .. } => err(400, "ALREADY_CONNECTED"),
             ClientCommand::Quit => Reply {
                 line: "OK bye".into(),
@@ -189,17 +210,21 @@ impl GameState {
             ClientCommand::Quest { args } => self.quest(username, &room, &args),
             ClientCommand::Quests => {
                 let mut quests = self.players[username].quests.iter().collect::<Vec<_>>();
-                quests.sort_by(|left, right| left.0.cmp(right.0));
+                quests.sort_by(|left, right| {
+                    return left.0.cmp(right.0);
+                });
                 json_reply(json!(quests
                     .into_iter()
-                    .map(|(id, status)| json!({"quest_id":id,"status":status}))
+                    .map(|(id, status)| {
+                        return json!({"quest_id":id,"status":status});
+                    })
                     .collect::<Vec<_>>()))
             }
             ClientCommand::Who => json_reply(
                 json!({"room": self.players_in_room(&room), "server": self.players.len()}),
             ),
             ClientCommand::Group { args } => self.group(username, &args),
-        }
+        };
     }
 
     /// Tenta colocar cada evento na fila do respetivo jogador e remove sessões sem fila utilizável.
@@ -208,11 +233,9 @@ impl GameState {
         let mut failed = HashSet::new();
         // try_send não espera com o estado bloqueado; uma fila indisponível remove a sessão.
         for (recipient, event) in events {
-            if self
-                .players
-                .get(&recipient)
-                .is_some_and(|p| p.tx.try_send(format!("{event}\n")).is_err())
-            {
+            if self.players.get(&recipient).is_some_and(|p| {
+                return p.tx.try_send(format!("{event}\n")).is_err();
+            }) {
                 failed.insert(recipient);
             }
         }
@@ -228,11 +251,15 @@ impl GameState {
         let mut names = self
             .players
             .iter()
-            .filter(|(_, p)| p.room == room)
-            .map(|(name, _)| name.clone())
+            .filter(|(_, p)| {
+                return p.room == room;
+            })
+            .map(|(name, _)| {
+                return name.clone();
+            })
             .collect::<Vec<_>>();
         names.sort();
-        names
+        return names;
     }
 
     /// Envia um evento a todos os jogadores da sala, exceto `except`.
@@ -240,8 +267,12 @@ impl GameState {
         let events = self
             .players_in_room(room)
             .into_iter()
-            .filter(|name| name != except)
-            .map(|name| (name, event.clone()))
+            .filter(|name| {
+                return name != except;
+            })
+            .map(|name| {
+                return (name, event.clone());
+            })
             .collect();
         self.send_events(events);
     }
@@ -253,18 +284,21 @@ impl GameState {
             .get(group)
             .into_iter()
             .flatten()
-            .filter(|name| name.as_str() != except)
-            .map(|name| (name.clone(), event.clone()))
+            .filter(|name| {
+                return name.as_str() != except;
+            })
+            .map(|name| {
+                return (name.clone(), event.clone());
+            })
             .collect();
         self.send_events(events);
     }
 
     /// Enfileira um evento para um jogador; se a fila falhar, remove a sessão.
     fn send_to(&mut self, name: &str, event: String) {
-        let failed = self
-            .players
-            .get(name)
-            .is_some_and(|player| player.tx.try_send(format!("{event}\n")).is_err());
+        let failed = self.players.get(name).is_some_and(|player| {
+            return player.tx.try_send(format!("{event}\n")).is_err();
+        });
         if failed {
             let events = self.disconnect(name);
             self.send_events(events);
@@ -274,24 +308,24 @@ impl GameState {
 
 /// Confirma que o nome não está vazio, não excede 32 bytes e não contém whitespace ou controlos.
 fn valid_username(name: &str) -> bool {
-    !name.is_empty()
+    return !name.is_empty()
         && name.len() <= 32
         && !name.chars().any(char::is_control)
-        && !name.chars().any(char::is_whitespace)
+        && !name.chars().any(char::is_whitespace);
 }
 
 /// Constrói uma resposta de erro do protocolo com o código e a mensagem fornecidos.
 fn err(code: u16, message: &str) -> Reply {
-    Reply {
+    return Reply {
         line: format!("ERR {code} {message}"),
         close: false,
-    }
+    };
 }
 
 /// Serializa um valor JSON no formato de resposta `OK` do protocolo.
 fn json_reply(value: Value) -> Reply {
-    Reply {
+    return Reply {
         line: format!("OK {value}"),
         close: false,
-    }
+    };
 }

@@ -58,21 +58,47 @@ impl WorldData {
     /// Devolve os dados carregados ou uma mensagem com o erro de leitura, JSON ou validação.
     pub fn load(path: impl AsRef<Path>) -> Result<Self, String> {
         let path = path.as_ref();
-        let raw = fs::read_to_string(path)
-            .map_err(|err| format!("cannot read world {}: {err}", path.display()))?;
-        let data: Self = serde_json::from_str(&raw)
-            .map_err(|err| format!("invalid world JSON {}: {err}", path.display()))?;
+        let raw = fs::read_to_string(path).map_err(|err| {
+            return format!("cannot read world {}: {err}", path.display());
+        })?;
+        let data: Self = serde_json::from_str(&raw).map_err(|err| {
+            return format!("invalid world JSON {}: {err}", path.display());
+        })?;
         data.validate()?;
-        Ok(data)
+        return Ok(data);
     }
 
     /// Verifica unicidade, referências, regras mínimas e conectividade do mapa.
     /// Devolve `Ok(())` se o mundo estiver pronto para iniciar ou uma descrição do primeiro erro encontrado.
     pub fn validate(&self) -> Result<(), String> {
-        let rooms: HashMap<_, _> = unique(&self.rooms, |v| &v.id, "room")?;
-        let items: HashMap<_, _> = unique(&self.items, |v| &v.id, "item")?;
-        let npcs: HashMap<_, _> = unique(&self.npcs, |v| &v.id, "NPC")?;
-        let _quests = unique(&self.quests, |v| &v.id, "quest")?;
+        let rooms: HashMap<_, _> = unique(
+            &self.rooms,
+            |v| {
+                return &v.id;
+            },
+            "room",
+        )?;
+        let items: HashMap<_, _> = unique(
+            &self.items,
+            |v| {
+                return &v.id;
+            },
+            "item",
+        )?;
+        let npcs: HashMap<_, _> = unique(
+            &self.npcs,
+            |v| {
+                return &v.id;
+            },
+            "NPC",
+        )?;
+        let _quests = unique(
+            &self.quests,
+            |v| {
+                return &v.id;
+            },
+            "quest",
+        )?;
         if rooms.len() < 8 {
             return Err("world requires at least 8 rooms".into());
         }
@@ -93,7 +119,11 @@ impl WorldData {
                 ));
             }
             for (direction, dest) in &room.exits {
-                if direction.trim().is_empty() || direction.chars().any(char::is_whitespace) {
+                if direction.trim().is_empty()
+                    || direction.chars().any(|character| {
+                        return char::is_whitespace(character);
+                    })
+                {
                     return Err(format!("room {} has an invalid exit direction", room.id));
                 }
                 if !rooms.contains_key(dest) {
@@ -185,7 +215,9 @@ impl WorldData {
         if self
             .items
             .iter()
-            .filter(|v| v.initial_room.is_some())
+            .filter(|v| {
+                return v.initial_room.is_some();
+            })
             .count()
             < 2
             || self.items.len() < 4
@@ -197,7 +229,9 @@ impl WorldData {
         if self
             .npcs
             .iter()
-            .map(|v| v.role.as_str())
+            .map(|v| {
+                return v.role.as_str();
+            })
             .collect::<HashSet<_>>()
             .len()
             < 3
@@ -217,11 +251,18 @@ impl WorldData {
         if reached.len() != rooms.len() {
             return Err("all rooms must be reachable from spawn_room".into());
         }
-        if !self.rooms.iter().any(|r| r.exits.len() >= 3) {
+        if !self.rooms.iter().any(|r| {
+            return r.exits.len() >= 3;
+        }) {
             return Err("world requires an optional branch (a room with at least 3 exits)".into());
         }
         // Kahn remove salas sem predecessores; sobrar alguma significa que há um ciclo.
-        let mut indegree: HashMap<&str, usize> = rooms.keys().map(|id| (id.as_str(), 0)).collect();
+        let mut indegree: HashMap<&str, usize> = rooms
+            .keys()
+            .map(|id| {
+                return (id.as_str(), 0);
+            })
+            .collect();
         for room in &self.rooms {
             for dest in room.exits.values() {
                 *indegree
@@ -231,8 +272,12 @@ impl WorldData {
         }
         let mut acyclic = indegree
             .iter()
-            .filter(|(_, degree)| **degree == 0)
-            .map(|(id, _)| *id)
+            .filter(|(_, degree)| {
+                return **degree == 0;
+            })
+            .map(|(id, _)| {
+                return *id;
+            })
             .collect::<Vec<_>>();
         let mut removed = 0;
         while let Some(room_id) = acyclic.pop() {
@@ -250,7 +295,7 @@ impl WorldData {
         if removed == rooms.len() {
             return Err("room graph requires at least one loop".into());
         }
-        Ok(())
+        return Ok(());
     }
 }
 
@@ -268,5 +313,5 @@ fn unique<'a, T>(
             return Err(format!("duplicate or empty {kind} id: {key}"));
         }
     }
-    Ok(result)
+    return Ok(result);
 }
