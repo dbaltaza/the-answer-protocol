@@ -101,8 +101,10 @@ All wire messages are UTF-8 encoded and terminated by a single newline (`\n`), s
   `CONNECT`, `LOOK`, `MOVE`, `CHAT` (`GLOBAL` | `ROOM` | `GROUP`), `TAKE`, `DROP`, `INVENTORY`, `TALK`, `ATTACK`, `STATUS`, `QUEST`, `QUESTS`, `WHO`, `GROUP`, `QUIT`.
 - **Server Responses & Events:**
   - `OK ...` — Synchronous acknowledgment (key-value tokens or structured JSON payloads for `LOOK`, `TALK`, `INVENTORY`, `WHO`, etc.).
-  - `ERR <CODE> <reason>` — Protocol-compliant error codes on malformed syntax, invalid targets, or illegal state transitions.
-  - `EVT <SCOPE> <TYPE> ...` — Asynchronous real-time notifications (`CHAT`, `PRESENCE ENTER/LEAVE`, combat updates, world changes).
+  - `ERR <CODE> <reason>` — RFC codes for defined failures; `400`, `403`, `413`, and `429` cover invalid syntax/state, missing group invitation, oversized lines, and rate limits.
+  - `EVT <SCOPE> <TYPE> ...` — Asynchronous `CHAT`, `PRESENCE ENTER/LEAVE`, item and combat updates, plus `EVT STATS players=<count>` after connections and disconnections.
+- **Input limits:** UTF-8 lines are capped at 1024 bytes; each connection is limited to 60 commands per 5 seconds and rapid connection bursts are logged and rejected.
+- **Defined extensions:** `EVT ROOM ITEM TAKE/DROP`, `EVT ROOM COMBAT`, `EVT ROOM QUEST`, and `STATUS`'s `combat`/`target` fields fill gaps in the RFC so clients can keep shared room and combat views current. `ATTACK` includes `respawn_room` when the player respawns. A group can only be joined after its leader sends an invitation.
 - **CLI Command Mode:** `tap-cli` accepts direct RFC 42TAP lines (and optional convenience aliases documented in-client) and prints incoming `EVT` lines asynchronously.
 
 *(Any minor clarification or edge-case interpretation of RFC 42TAP ABNF is documented here as implementation progresses.)*
