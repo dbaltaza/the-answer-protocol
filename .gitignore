@@ -9,3 +9,7 @@ zig-out/
 .vscode/
 .idea/
 .env
+subject.pdf
+protocol-rfc.html
+tests
+subject*
