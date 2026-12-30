@@ -160,7 +160,7 @@ Defined in [`world/world.json`](world/world.json) and validated at server startu
 
 ## Server Logging
 
-`tap-server` uses `tracing` + `tracing-subscriber` configured for **non-blocking structured JSON output** (`INFO`, `WARN`, `ERROR`) with ISO-8601/RFC-3339 high-precision timestamps:
+`tap-server` uses `tracing` + `tracing-subscriber` for structured JSON output to stdout, with timestamps and `INFO`, `WARN`, and `ERROR` levels:
 
 - **`INFO`** — Client TCP connect/disconnect with peer IP:port, every received command (player + arguments), every `OK` response sent, room transitions, item `TAKE`/`DROP`, combat hits/respawns, and quest state transitions.
 - **`WARN`** — Malformed commands, protocol error responses (`ERR ...`), invalid targets, and **abuse detection** (per-client command flooding / rapid connection bursts per IP).
