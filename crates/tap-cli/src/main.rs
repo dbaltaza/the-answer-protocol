@@ -7,9 +7,9 @@ use tokio::net::TcpStream;
 
 #[tokio::main]
 async fn main() -> io::Result<()> {
-    let addr = env::args()
-        .nth(1)
-        .unwrap_or_else(|| "127.0.0.1:4242".to_owned());
+    let addr = env::args().nth(1).unwrap_or_else(|| {
+        return "127.0.0.1:4242".to_owned();
+    });
 
     println!("Connecting to TAP server at {addr}...");
     let stream = TcpStream::connect(&addr).await?;
@@ -47,5 +47,5 @@ async fn main() -> io::Result<()> {
         }
     }
 
-    Ok(())
+    return Ok(());
 }

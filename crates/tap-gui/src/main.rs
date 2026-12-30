@@ -5,9 +5,9 @@ use std::env;
 use tap_protocol::ChatChannel;
 
 fn main() -> eframe::Result<()> {
-    let server_addr = env::args()
-        .nth(1)
-        .unwrap_or_else(|| "127.0.0.1:4242".to_owned());
+    let server_addr = env::args().nth(1).unwrap_or_else(|| {
+        return "127.0.0.1:4242".to_owned();
+    });
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -16,11 +16,13 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
 
-    eframe::run_native(
+    return eframe::run_native(
         "TAP — The Answer Protocol",
         options,
-        Box::new(move |_cc| Ok(Box::new(TapGuiApp::new(server_addr)))),
-    )
+        Box::new(move |_cc| {
+            return Ok(Box::new(TapGuiApp::new(server_addr)));
+        }),
+    );
 }
 
 struct TapGuiApp {
@@ -41,7 +43,7 @@ struct TapGuiApp {
 
 impl TapGuiApp {
     fn new(server_addr: String) -> Self {
-        Self {
+        return Self {
             server_addr,
             username: "traveler".to_owned(),
             connected: false,
@@ -55,7 +57,7 @@ impl TapGuiApp {
             inventory: Vec::new(),
             room_items: Vec::new(),
             npc_dialogue: String::new(),
-        }
+        };
     }
 
     fn push_log(&mut self, msg: impl Into<String>) {
@@ -155,7 +157,11 @@ impl eframe::App for TapGuiApp {
                 ui.columns(2, |columns| {
                     columns[0].heading("Chat");
                     columns[0].horizontal(|ui| {
-                        ui.selectable_value(&mut self.active_channel, ChatChannel::Global, "Global");
+                        ui.selectable_value(
+                            &mut self.active_channel,
+                            ChatChannel::Global,
+                            "Global",
+                        );
                         ui.selectable_value(&mut self.active_channel, ChatChannel::Room, "Room");
                         ui.selectable_value(&mut self.active_channel, ChatChannel::Group, "Group");
                     });
