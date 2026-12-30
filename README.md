@@ -204,19 +204,42 @@ make run-client SERVER_ADDR=127.0.0.1:5000
 
 ## Testing
 
-1. **Automated Unit & Protocol Tests:**
-   ```sh
-   make test
-   make lint
-   ```
-   Verifies RFC 42TAP command parsing (including multi-word item names and channels), error handling, and world graph validation.
+Run the game locally and test each server feature through two CLI sessions.
 
-2. **Manual Multi-Client & Resilience Scenarios:**
-   - Connect simultaneously with `make run-client` (Alice) and `make run-client-gui` (Bob).
-   - Verify real-time `EVT ROOM PRESENCE ENTER/LEAVE` when moving around the East/West town loops.
-   - Verify atomic unique items: Alice runs `TAKE Healing Herbs` in `loc.woods` → disappears immediately from Bob's GUI room view; `DROP item.herbs` restores it.
-   - Force-kill a client (`kill -9` or `Ctrl+C`) mid-session and confirm `tap-server` removes player state cleanly prior to broadcasting `LEAVE` without crashing active broadcasts.
-   - Flood rapid commands via `nc 127.0.0.1 4242` to verify rate-limiting and `WARN` abuse log entries.
+1. Start the server:
+   ```sh
+   make run-server
+   ```
+
+2. Open two other terminals and start a client in each:
+   ```sh
+   make run-client
+   ```
+   In the first client, enter `CONNECT alice`; in the second, enter `CONNECT bob`. The server starts each player in `loc.square`.
+
+3. **Multiplayer and room chat:** In Bob's client, enter `MOVE north`. Alice should see Bob's room-leave event and Bob should receive `OK room=loc.gate`. Bob can send `CHAT GLOBAL Hello Alice`; Alice should see the global chat event. Move Bob back with `MOVE south`, then test room chat with `CHAT ROOM Hello nearby players`.
+
+4. **Shared items:** Move Alice and Bob to the bakery with `MOVE east`. Have Alice enter `TAKE Warm Bread`; Bob should see the item-taken event, and `LOOK` should no longer list the bread. Alice can run `DROP item.bread`; Bob should see the drop event and then find the bread in `LOOK`.
+
+5. **Fetch quest:** From the bakery, Alice enters:
+   ```text
+   MOVE north
+   QUEST apothecary
+   MOVE south
+   MOVE west
+   MOVE north
+   MOVE north
+   TAKE Healing Herbs
+   QUESTS
+   INVENTORY
+   ```
+   The herbs quest should show as completed, the herbs should be consumed, and `item.bread` should be awarded if Alice does not already hold it.
+
+6. **Combat and defeat quest:** At `loc.woods`, enter `MOVE south`, then `QUEST guard`, `MOVE north`, and `MOVE east`. Run `ATTACK bandit` repeatedly and check `STATUS` after each turn. The bandit counter-attacks; after the fourth hit Alice should respawn at `loc.sanctuary` with 50 HP. Return to the ruins using `MOVE north`, `MOVE north`, `MOVE north`, `MOVE east`, then attack twice more. `QUESTS` should show the bandit quest completed, and `INVENTORY` should contain `item.badge`.
+
+7. **Groups and disconnects:** Alice can run `GROUP CREATE`, then `GROUP INVITE bob`. Bob enters `GROUP JOIN group.<id>` using the ID returned to Alice, followed by `CHAT GROUP Hello group`. Finally, enter `QUIT` in Bob's client and check that Alice receives the leave event and `WHO` reports one connected player.
+
+Restart the server between repeated runs to reset room items, NPC health, quests, and player state.
 
 ---
 
