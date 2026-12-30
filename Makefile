@@ -34,6 +34,7 @@ run-client-gui:
 ## Run unit and integration tests
 test:
 	$(CARGO) test --workspace
+	python3 -m unittest discover -s tests/server -p 'test_*.py'
 
 ## Lint and format check
 lint:
