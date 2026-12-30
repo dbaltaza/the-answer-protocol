@@ -8,21 +8,25 @@ impl GameState {
     /// `room` limita a procura aos NPCs presentes nessa sala.
     pub(in crate::state) fn talk(&self, room: &str, target: &str) -> Reply {
         let Some(npc) = self.data.npcs.iter().find(|npc| {
-            self.npc_rooms.get(&npc.id).is_some_and(|r| r == room)
-                && (npc.id.eq_ignore_ascii_case(target) || npc.name.eq_ignore_ascii_case(target))
+            return self.npc_rooms.get(&npc.id).is_some_and(|r| {
+                return r == room;
+            }) && (npc.id.eq_ignore_ascii_case(target)
+                || npc.name.eq_ignore_ascii_case(target));
         }) else {
             return err(404, "NPC_NOT_FOUND");
         };
         info!(npc = %npc.id, room = %room, "player talked to NPC");
-        json_reply(json!({"npc":npc.id,"dialogue":npc.dialogue}))
+        return json_reply(json!({"npc":npc.id,"dialogue":npc.dialogue}));
     }
 
     /// Aplica um ataque do jogador a um NPC hostil da sala e atualiza combate, HP e quests.
     /// Pode gerar eventos de combate e respawn; devolve o resultado em JSON ou um erro de regra.
     pub(in crate::state) fn attack(&mut self, username: &str, room: &str, target: &str) -> Reply {
         let Some(npc) = self.data.npcs.iter().find(|npc| {
-            self.npc_rooms.get(&npc.id).is_some_and(|r| r == room)
-                && (npc.id.eq_ignore_ascii_case(target) || npc.name.eq_ignore_ascii_case(target))
+            return self.npc_rooms.get(&npc.id).is_some_and(|r| {
+                return r == room;
+            }) && (npc.id.eq_ignore_ascii_case(target)
+                || npc.name.eq_ignore_ascii_case(target));
         }) else {
             return err(404, "NPC_NOT_FOUND");
         };
@@ -40,8 +44,12 @@ impl GameState {
         let quest_ids = self.players[username]
             .quests
             .iter()
-            .filter(|(_, s)| *s == "active")
-            .map(|(id, _)| id.clone())
+            .filter(|(_, s)| {
+                return *s == "active";
+            })
+            .map(|(id, _)| {
+                return id.clone();
+            })
             .collect::<Vec<_>>();
         if npc_hp == 0 {
             self.players.get_mut(username).unwrap().combat = None;
@@ -51,9 +59,9 @@ impl GameState {
                     .quests
                     .iter()
                     .find(|q| {
-                        q.id == quest_id
+                        return q.id == quest_id
                             && q.kind == "defeat"
-                            && q.target_npc.as_deref() == Some(id.as_str())
+                            && q.target_npc.as_deref() == Some(id.as_str());
                     })
                     .cloned()
                 {
@@ -110,6 +118,6 @@ impl GameState {
         if let Some(room) = respawn_room {
             response["respawn_room"] = json!(room);
         }
-        json_reply(response)
+        return json_reply(response);
     }
 }

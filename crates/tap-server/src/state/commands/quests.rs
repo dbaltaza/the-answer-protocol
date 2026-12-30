@@ -8,17 +8,18 @@ impl GameState {
     /// `target` pode ser o id ou o nome do NPC; devolve erro se não houver quest disponível.
     pub(in crate::state) fn quest(&mut self, username: &str, room: &str, target: &str) -> Reply {
         let Some(npc) = self.data.npcs.iter().find(|n| {
-            self.npc_rooms.get(&n.id).is_some_and(|r| r == room)
-                && (n.id.eq_ignore_ascii_case(target) || n.name.eq_ignore_ascii_case(target))
+            return self.npc_rooms.get(&n.id).is_some_and(|r| {
+                return r == room;
+            }) && (n.id.eq_ignore_ascii_case(target)
+                || n.name.eq_ignore_ascii_case(target));
         }) else {
             return err(404, "NPC_NOT_FOUND");
         };
         let Some(quest) = self.data.quests.iter().find(|q| {
-            q.giver_npc == npc.id
-                && self.players[username]
-                    .quests
-                    .get(&q.id)
-                    .map_or(true, |s| s != "completed")
+            return q.giver_npc == npc.id
+                && self.players[username].quests.get(&q.id).map_or(true, |s| {
+                    return s != "completed";
+                });
         }) else {
             return err(406, "NO_QUEST_AVAILABLE");
         };
@@ -28,9 +29,9 @@ impl GameState {
             .quests
             .insert(quest.id.clone(), "active".into());
         info!(player = %username, quest = %quest.id, "quest activated");
-        json_reply(
+        return json_reply(
             json!({"quest_id":quest.id,"description":quest.title,"reward":quest.reward_item,"status":"active"}),
-        )
+        );
     }
 
     /// Marca `quest` como concluída, consome o item requerido se pedido e atribui a recompensa.
@@ -47,18 +48,20 @@ impl GameState {
         player.quests.insert(quest.id.clone(), "completed".into());
         if consume_required {
             if let Some(required) = &required {
-                player.inventory.retain(|id| id != required);
+                player.inventory.retain(|id| {
+                    return id != required;
+                });
             }
         }
         if let Some(reward) = reward {
             // A recompensa é única no mundo; não a duplica se já estiver no inventário de alguém.
-            if !self
-                .players
-                .values()
-                .any(|player| player.inventory.contains(&reward))
-            {
+            if !self.players.values().any(|player| {
+                return player.inventory.contains(&reward);
+            }) {
                 for items in self.room_items.values_mut() {
-                    items.retain(|id| id != &reward);
+                    items.retain(|id| {
+                        return id != &reward;
+                    });
                 }
                 self.players
                     .get_mut(username)

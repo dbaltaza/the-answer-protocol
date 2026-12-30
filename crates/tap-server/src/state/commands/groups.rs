@@ -9,7 +9,7 @@ impl GameState {
         let mut words = args.splitn(2, char::is_whitespace);
         let action = words.next().unwrap_or_default().to_ascii_uppercase();
         let value = words.next().unwrap_or_default().trim();
-        match action.as_str() {
+        return match action.as_str() {
             "CREATE" => {
                 if self.players[username].group.is_some() {
                     return err(402, "ALREADY_IN_GROUP");
@@ -48,11 +48,9 @@ impl GameState {
                 }
             }
             "JOIN" => {
-                let Some((group, _)) = self
-                    .groups
-                    .iter()
-                    .find(|(id, _)| id.eq_ignore_ascii_case(value))
-                else {
+                let Some((group, _)) = self.groups.iter().find(|(id, _)| {
+                    return id.eq_ignore_ascii_case(value);
+                }) else {
                     return err(404, "GROUP_NOT_FOUND");
                 };
                 // Conhecer o id do grupo não basta: só um convite permite entrar.
@@ -103,6 +101,6 @@ impl GameState {
                 }
             }
             _ => err(400, "BAD_GROUP_COMMAND"),
-        }
+        };
     }
 }
