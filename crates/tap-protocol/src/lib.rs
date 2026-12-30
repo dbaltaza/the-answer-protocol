@@ -17,20 +17,39 @@ pub enum ChatChannel {
 /// Every client command required by the subject specification.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ClientCommand {
-    Connect { username: String },
+    Connect {
+        username: String,
+    },
     Look,
-    Move { direction: String },
-    Chat { channel: ChatChannel, message: String },
-    Take { target: String },
-    Drop { target: String },
+    Move {
+        direction: String,
+    },
+    Chat {
+        channel: ChatChannel,
+        message: String,
+    },
+    Take {
+        target: String,
+    },
+    Drop {
+        target: String,
+    },
     Inventory,
-    Talk { npc: String },
-    Attack { target: String },
+    Talk {
+        npc: String,
+    },
+    Attack {
+        target: String,
+    },
     Status,
-    Quest { args: String },
+    Quest {
+        args: String,
+    },
     Quests,
     Who,
-    Group { args: String },
+    Group {
+        args: String,
+    },
     Quit,
 }
 
@@ -91,7 +110,8 @@ impl ClientCommand {
         let verb = parts.next().unwrap_or_default().to_ascii_uppercase();
         let rest = parts.next().map(str::trim).unwrap_or_default();
 
-        match verb.as_str() {
+        // Cada braço valida os argumentos e constrói o tipo correspondente.
+        return match verb.as_str() {
             "CONNECT" => {
                 if rest.is_empty() {
                     return Err(ProtocolError::MissingArgument("CONNECT"));
@@ -113,9 +133,11 @@ impl ClientCommand {
                 let mut chat_parts = rest.splitn(2, char::is_whitespace);
                 let raw_channel = chat_parts.next().unwrap_or_default();
                 let message = chat_parts.next().map(str::trim).unwrap_or_default();
+
                 if raw_channel.is_empty() || message.is_empty() {
                     return Err(ProtocolError::MissingArgument("CHAT"));
                 }
+
                 let channel = match raw_channel.to_ascii_uppercase().as_str() {
                     "GLOBAL" => ChatChannel::Global,
                     "ROOM" => ChatChannel::Room,
@@ -171,13 +193,13 @@ impl ClientCommand {
             }),
             "QUIT" => Ok(Self::Quit),
             _ => Err(ProtocolError::UnknownCommand(verb)),
-        }
+        };
     }
 
     /// Format the command as a `\n`-terminated wire packet.
     #[must_use]
     pub fn to_wire_line(&self) -> String {
-        match self {
+        return match self {
             Self::Connect { username } => format!("CONNECT {username}\n"),
             Self::Look => "LOOK\n".to_owned(),
             Self::Move { direction } => format!("MOVE {direction}\n"),
@@ -202,7 +224,7 @@ impl ClientCommand {
             Self::Group { args } if args.is_empty() => "GROUP\n".to_owned(),
             Self::Group { args } => format!("GROUP {args}\n"),
             Self::Quit => "QUIT\n".to_owned(),
-        }
+        };
     }
 }
 
