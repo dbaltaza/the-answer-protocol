@@ -14,6 +14,7 @@ impl GameState {
         if message.chars().any(char::is_control) {
             return err(400, "BAD_MESSAGE");
         }
+
         let recipients = match channel {
             ChatChannel::Global => self.players.keys().cloned().collect(),
             ChatChannel::Room => self.players_in_room(room),
@@ -29,12 +30,15 @@ impl GameState {
                     .collect()
             }
         };
+
         let (scope, kind) = match channel {
             ChatChannel::Global => ("GLOBAL", "CHAT"),
             ChatChannel::Room => ("ROOM", "CHAT"),
             ChatChannel::Group => ("GROUP", "CHAT"),
         };
+
         let event = format!("EVT {scope} {kind} {username} {message}");
+
         // O emissor recebe o OK normal; só os outros destinatários recebem o evento de chat.
         self.send_events(
             recipients
@@ -47,6 +51,7 @@ impl GameState {
                 })
                 .collect(),
         );
+
         return Reply {
             line: "OK".into(),
             close: false,

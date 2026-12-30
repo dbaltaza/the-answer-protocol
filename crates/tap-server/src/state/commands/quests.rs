@@ -15,6 +15,7 @@ impl GameState {
         }) else {
             return err(404, "NPC_NOT_FOUND");
         };
+
         let Some(quest) = self.data.quests.iter().find(|q| {
             return q.giver_npc == npc.id
                 && self.players[username].quests.get(&q.id).map_or(true, |s| {
@@ -23,11 +24,13 @@ impl GameState {
         }) else {
             return err(406, "NO_QUEST_AVAILABLE");
         };
+
         self.players
             .get_mut(username)
             .expect("connected player")
             .quests
             .insert(quest.id.clone(), "active".into());
+
         info!(player = %username, quest = %quest.id, "quest activated");
         return json_reply(
             json!({"quest_id":quest.id,"description":quest.title,"reward":quest.reward_item,"status":"active"}),
@@ -53,6 +56,7 @@ impl GameState {
                 });
             }
         }
+
         if let Some(reward) = reward {
             // A recompensa é única no mundo; não a duplica se já estiver no inventário de alguém.
             if !self.players.values().any(|player| {
@@ -70,6 +74,7 @@ impl GameState {
                     .push(reward);
             }
         }
+
         info!(player = %username, quest = %quest.id, "quest completed");
     }
 }

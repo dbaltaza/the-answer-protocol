@@ -15,6 +15,7 @@ impl GameState {
         }) else {
             return err(404, "NPC_NOT_FOUND");
         };
+
         info!(npc = %npc.id, room = %room, "player talked to NPC");
         return json_reply(json!({"npc":npc.id,"dialogue":npc.dialogue}));
     }
@@ -30,14 +31,18 @@ impl GameState {
         }) else {
             return err(404, "NPC_NOT_FOUND");
         };
+
         if npc.role != "enemy" {
             return err(405, "NPC_NOT_HOSTILE");
         }
+
         let id = npc.id.clone();
         let hp = self.npc_hp.get_mut(&id).expect("known NPC");
+
         if *hp <= 0 {
             return err(404, "NPC_NOT_FOUND");
         }
+
         *hp = (*hp - PLAYER_DAMAGE).max(0);
         let npc_hp = *hp;
         let mut respawn_room = None;
@@ -51,6 +56,7 @@ impl GameState {
                 return id.clone();
             })
             .collect::<Vec<_>>();
+
         if npc_hp == 0 {
             self.players.get_mut(username).unwrap().combat = None;
             for quest_id in quest_ids {
@@ -68,11 +74,13 @@ impl GameState {
                     self.complete_quest(username, &quest, false);
                 }
             }
+
             self.send_room_event_except(
                 room,
                 username,
                 format!("EVT ROOM COMBAT {username} defeated={id}"),
             );
+
             info!(player = %username, npc = %id, "combat ended; NPC defeated");
         } else {
             let hit = 25;
@@ -90,6 +98,7 @@ impl GameState {
                     false
                 }
             };
+
             if respawned {
                 self.send_room_event_except(
                     room,
@@ -111,6 +120,7 @@ impl GameState {
                 warn!(player = %username, "player defeated and respawned with reduced health");
             }
         }
+
         let player_hp = self.players[username].hp;
         self.send_room_event_except(room, username, format!("EVT ROOM COMBAT {username} attacked={id} damage={PLAYER_DAMAGE} npc_hp={npc_hp} player_hp={player_hp}"));
         info!(player = %username, npc = %id, damage = PLAYER_DAMAGE, npc_hp, player_hp, "combat result");
@@ -118,6 +128,7 @@ impl GameState {
         if let Some(room) = respawn_room {
             response["respawn_room"] = json!(room);
         }
+
         return json_reply(response);
     }
 }

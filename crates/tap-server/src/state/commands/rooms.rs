@@ -14,11 +14,14 @@ impl GameState {
                 return r.id == room_id;
             })
             .expect("validated room");
+
         let items = self.room_items.get(room_id).cloned().unwrap_or_default();
         let mut exits = serde_json::Map::new();
+
         for (dir, dest) in &room.exits {
             exits.insert(dir.clone(), json!(dest));
         }
+
         let mut npcs = self
             .npc_rooms
             .iter()
@@ -29,7 +32,9 @@ impl GameState {
                 return id.clone();
             })
             .collect::<Vec<_>>();
+
         npcs.sort();
+
         return json_reply(
             json!({"room":{"id":room.id,"name":room.name,"description":room.description,"exits":exits},"players":self.players_in_room(room_id),"items":items,"npcs":npcs}),
         );
@@ -61,6 +66,7 @@ impl GameState {
                         return dest.clone();
                     });
             });
+
         let Some(dest) = dest else {
             return err(301, "NO_EXIT");
         };
@@ -84,8 +90,10 @@ impl GameState {
                     return (n, format!("EVT ROOM PRESENCE ENTER {username}"));
                 }),
         );
+
         self.send_events(events);
         info!(player = %username, from = %old_room, to = %dest, "player moved");
+
         return Reply {
             line: format!("OK room={dest}"),
             close: false,

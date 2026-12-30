@@ -18,6 +18,7 @@ impl GameState {
         ) else {
             return err(404, "ITEM_NOT_FOUND");
         };
+
         self.room_items
             .get_mut(room)
             .expect("validated room")
@@ -29,7 +30,9 @@ impl GameState {
             .expect("connected player")
             .inventory
             .push(id.clone());
+
         info!(player = %username, item = %id, room = %room, "item taken");
+
         let mut out = vec![];
         let active = self.players[username]
             .quests
@@ -41,6 +44,7 @@ impl GameState {
                 return id.clone();
             })
             .collect::<Vec<_>>();
+
         for quest_id in active {
             let quest = self
                 .data
@@ -56,14 +60,17 @@ impl GameState {
                 out.push(format!("EVT ROOM QUEST {username} completed={}", quest.id));
             }
         }
+
         self.send_room_event_except(
             room,
             username,
             format!("EVT ROOM ITEM TAKE {username} {id}"),
         );
+
         for event in out {
             self.send_room_event_except(room, username, event);
         }
+
         return Reply {
             line: format!("OK taken={id}"),
             close: false,
@@ -81,6 +88,7 @@ impl GameState {
         else {
             return err(404, "ITEM_NOT_IN_INVENTORY");
         };
+
         self.players
             .get_mut(username)
             .expect("connected player")
@@ -88,16 +96,19 @@ impl GameState {
             .retain(|v| {
                 return v != &id;
             });
+
         self.room_items
             .get_mut(room)
             .expect("validated room")
             .push(id.clone());
+
         info!(player = %username, item = %id, room = %room, "item dropped");
         self.send_room_event_except(
             room,
             username,
             format!("EVT ROOM ITEM DROP {username} {id}"),
         );
+
         return Reply {
             line: format!("OK dropped={id}"),
             close: false,
