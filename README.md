@@ -73,6 +73,8 @@ the-answer-protocol/
     └── tap-gui/             # Native desktop GUI client built with eframe / egui
 ```
 
+Inside `tap-server`, `network.rs` owns TCP sessions, `world.rs` loads and validates the static world, `state.rs` owns shared runtime state, and `state/commands/` contains the room/chat, item, combat, quest, and group handlers.
+
 ```mermaid
 flowchart LR
     CLI["tap-cli (Terminal)"] <-->|"TCP UTF-8 (\n) / RFC 42TAP"| SRV["tap-server (Tokio Engine)"]
